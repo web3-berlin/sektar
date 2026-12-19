@@ -4,7 +4,9 @@
  */
 import { createAction } from "document-model";
 import {
+  AddPayingAddressInputSchema,
   AddTagInputSchema,
+  RemovePayingAddressInputSchema,
   RemoveTagInputSchema,
   SetAddressInputSchema,
   SetBankDetailsInputSchema,
@@ -12,7 +14,9 @@ import {
   SetProfileInputSchema,
 } from "../schema/zod.js";
 import type {
+  AddPayingAddressInput,
   AddTagInput,
+  RemovePayingAddressInput,
   RemoveTagInput,
   SetAddressInput,
   SetBankDetailsInput,
@@ -20,7 +24,9 @@ import type {
   SetProfileInput,
 } from "../types.js";
 import type {
+  AddPayingAddressAction,
   AddTagAction,
+  RemovePayingAddressAction,
   RemoveTagAction,
   SetAddressAction,
   SetBankDetailsAction,
@@ -79,5 +85,23 @@ export const removeTag = (input: RemoveTagInput) =>
     { ...input },
     undefined,
     RemoveTagInputSchema,
+    "global",
+  );
+
+export const addPayingAddress = (input: AddPayingAddressInput) =>
+  createAction<AddPayingAddressAction>(
+    "ADD_PAYING_ADDRESS",
+    { ...input },
+    undefined,
+    AddPayingAddressInputSchema,
+    "global",
+  );
+
+export const removePayingAddress = (input: RemovePayingAddressInput) =>
+  createAction<RemovePayingAddressAction>(
+    "REMOVE_PAYING_ADDRESS",
+    { ...input },
+    undefined,
+    RemovePayingAddressInputSchema,
     "global",
   );

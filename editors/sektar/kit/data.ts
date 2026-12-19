@@ -25,6 +25,7 @@ import {
   type AccountKind,
   type BankAccountDocument,
   type MatchKind,
+  type SetWalletInput,
   type TransactionCategory,
 } from "document-models/bank-account";
 import { actions as booksSettingsActions, type EInvoiceMode, type SetBusinessInput } from "document-models/books-settings";
@@ -331,6 +332,22 @@ export function matchTransaction(
     accountId,
     bankActions.matchTransaction({ id, documentId, kind }),
   );
+}
+
+export function setWallet(accountId: string, wallet: SetWalletInput) {
+  return dispatchById(accountId, bankActions.setWallet(wallet));
+}
+
+/** The contacts each of these wallet accounts receives from. */
+export async function setWalletContacts(
+  accountIds: readonly string[],
+  contactIds: readonly string[],
+): Promise<void> {
+  for (const id of accountIds)
+    await dispatchById(
+      id,
+      bankActions.setWalletContacts({ contactIds: [...contactIds] }),
+    );
 }
 
 export function unmatchTransaction(accountId: string, id: string) {
@@ -807,6 +824,20 @@ export function addContactTag(contactId: string, tag: string) {
 
 export function removeContactTag(contactId: string, tag: string) {
   return dispatchActions(contactActions.removeTag({ tag }), contactId);
+}
+
+export function addPayingAddress(contactId: string, address: string) {
+  return dispatchActions(
+    contactActions.addPayingAddress({ address }),
+    contactId,
+  );
+}
+
+export function removePayingAddress(contactId: string, address: string) {
+  return dispatchActions(
+    contactActions.removePayingAddress({ address }),
+    contactId,
+  );
 }
 
 export function addContactPerson(

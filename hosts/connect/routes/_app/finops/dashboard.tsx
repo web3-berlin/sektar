@@ -55,9 +55,10 @@ import {
   NewInvoicePanel,
 } from "../../-shared/forms.js";
 import { recentAccountsWithBalance } from "../../../../../editors/sektar/kit/account-order.js";
+import { t as translate } from "../../../../../editors/sektar/i18n/index.js";
 
 export const Route = createFileRoute("/_app/finops/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard · Sektar" }] }),
+  head: () => ({ meta: [{ title: `${translate("products.labels.dashboard", { ns: "common" })} · Sektar` }] }),
   component: Dashboard,
 });
 

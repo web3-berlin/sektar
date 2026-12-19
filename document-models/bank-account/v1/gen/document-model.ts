@@ -17,9 +17,9 @@ export const documentModel: DocumentModelGlobalState = {
       state: {
         global: {
           schema:
-            'type BankAccountState {\n  name: String\n  institution: String\n  iban: String\n  kind: AccountKind!\n  currency: String!\n  openingBalance: Float!\n  transactions: [Transaction!]!\n  lastImportedAt: DateTime\n  "The balance the bank last reported for the account; null until it has"\n  bankBalance: BankBalance\n}\n\n"A balance as the bank reported it"\ntype BankBalance {\n  "The booked balance, in the account\'s currency"\n  amount: Float!\n  "When it was read from the bank"\n  readAt: DateTime!\n  "Which balance the bank gave, e.g. ITBD (booked during the day) or CLBD (booked at the last close)"\n  kind: String\n}\n\ntype Transaction {\n  id: OID!\n  bookedAt: DateTime!\n  amount: Float!\n  counterparty: String!\n  description: String\n  reference: String\n  category: TransactionCategory!\n  contactId: String\n  matchedDocumentId: String\n  matchedKind: MatchKind\n  status: TransactionStatus!\n  importBatch: String\n}\n\nenum AccountKind {\n  CURRENT\n  SAVINGS\n  CREDIT_CARD\n}\n\nenum MatchKind {\n  INVOICE\n  EXPENSE\n}\n\nenum TransactionStatus {\n  "Reported by the bank, not booked yet: shown, not counted, not reviewed; the booked entry replaces it"\n  PENDING\n  NEW\n  CATEGORIZED\n  MATCHED\n  EXCLUDED\n}\n\nenum TransactionCategory {\n  UNCATEGORIZED\n  SALES\n  SUPPLIES\n  PAYROLL\n  RENT\n  SOFTWARE\n  TRAVEL\n  MARKETING\n  TAX\n  BANK_FEES\n  TRANSFER\n  OTHER\n}',
+            'type BankAccountState {\n  name: String\n  institution: String\n  iban: String\n  kind: AccountKind!\n  currency: String!\n  openingBalance: Float!\n  transactions: [Transaction!]!\n  lastImportedAt: DateTime\n  "The balance the bank last reported for the account; null until it has"\n  bankBalance: BankBalance\n  "The watched address and token of a WALLET account; null for a bank account"\n  wallet: WalletDetails\n}\n\ntype WalletDetails {\n  chainId: Int!\n  "As entered, EIP-55"\n  address: String!\n  "e.g. USDC"\n  token: String!\n  tokenContract: String!\n  "Contacts this wallet receives from"\n  contactIds: [String!]!\n}\n\n"A balance as the bank reported it"\ntype BankBalance {\n  "The booked balance, in the account\'s currency"\n  amount: Float!\n  "When it was read from the bank"\n  readAt: DateTime!\n  "Which balance the bank gave, e.g. ITBD (booked during the day) or CLBD (booked at the last close)"\n  kind: String\n}\n\ntype Transaction {\n  id: OID!\n  bookedAt: DateTime!\n  amount: Float!\n  counterparty: String!\n  description: String\n  reference: String\n  category: TransactionCategory!\n  contactId: String\n  matchedDocumentId: String\n  matchedKind: MatchKind\n  status: TransactionStatus!\n  importBatch: String\n  "The stablecoin moved; null for a bank transaction"\n  token: String\n  blockNumber: Int\n  "Which of the transaction\'s transfers of this token for this wallet; with reference (the hash) it keys the row"\n  transferIndex: Int\n}\n\nenum AccountKind {\n  CURRENT\n  SAVINGS\n  CREDIT_CARD\n  WALLET\n}\n\nenum MatchKind {\n  INVOICE\n  EXPENSE\n}\n\nenum TransactionStatus {\n  "Reported by the bank, not booked yet: shown, not counted, not reviewed; the booked entry replaces it"\n  PENDING\n  NEW\n  CATEGORIZED\n  MATCHED\n  EXCLUDED\n}\n\nenum TransactionCategory {\n  UNCATEGORIZED\n  SALES\n  SUPPLIES\n  PAYROLL\n  RENT\n  SOFTWARE\n  TRAVEL\n  MARKETING\n  TAX\n  BANK_FEES\n  TRANSFER\n  OTHER\n}',
           initialValue:
-            '{"name": null, "institution": null, "iban": null, "kind": "CURRENT", "currency": "EUR", "openingBalance": 0, "transactions": [], "lastImportedAt": null, "bankBalance": null}',
+            '{"name": null, "institution": null, "iban": null, "kind": "CURRENT", "currency": "EUR", "openingBalance": 0, "transactions": [], "lastImportedAt": null, "bankBalance": null, "wallet": null}',
           examples: [],
         },
         local: {
@@ -110,6 +110,58 @@ export const documentModel: DocumentModelGlobalState = {
               examples: [],
               scope: "global",
             },
+            {
+              id: "78e51061-7311-48a3-82ce-6f447ed4d57b",
+              name: "SET_WALLET",
+              description:
+                "Make the account a watched wallet; the chain, address and token are fixed once transactions exist",
+              schema:
+                "input SetWalletInput {\n  chainId: Int!\n  address: String!\n  token: String!\n  tokenContract: String!\n}",
+              template: "",
+              reducer:
+                'const i = action.input;\nif (!ADDRESS.test(i.address))\n  throw new InvalidWalletAddressError(`"${i.address}" is not an Ethereum address`);\nif (!ADDRESS.test(i.tokenContract))\n  throw new InvalidWalletAddressError(`"${i.tokenContract}" is not a token contract address`);\nconst wallet = state.wallet;\nif (\n  state.transactions.length > 0 &&\n  (!wallet ||\n    wallet.chainId !== i.chainId ||\n    wallet.address.toLowerCase() !== i.address.toLowerCase() ||\n    wallet.tokenContract.toLowerCase() !== i.tokenContract.toLowerCase())\n)\n  throw new WalletLockedError("The chain, address and token cannot change once transactions exist");\nstate.kind = "WALLET";\nstate.wallet = {\n  chainId: i.chainId,\n  address: i.address,\n  token: i.token,\n  tokenContract: i.tokenContract,\n  contactIds: wallet?.contactIds ?? [],\n};',
+              errors: [
+                {
+                  id: "cd613e30-d8f1-4adf-91b7-584a2265b1f5",
+                  code: "INVALID_WALLET_ADDRESS",
+                  name: "InvalidWalletAddressError",
+                  description:
+                    "The address or token contract is not 0x followed by 40 hex digits",
+                  template: "",
+                },
+                {
+                  id: "1e2feb89-414c-443c-9027-c4d1c386bbc4",
+                  code: "WALLET_LOCKED",
+                  name: "WalletLockedError",
+                  description:
+                    "The account holds transactions of another chain, address or token",
+                  template: "",
+                },
+              ],
+              examples: [],
+              scope: "global",
+            },
+            {
+              id: "e4b06ce6-0741-47a8-bce4-2c8218072e8c",
+              name: "SET_WALLET_CONTACTS",
+              description: "The contacts this wallet receives from",
+              schema:
+                "input SetWalletContactsInput {\n  contactIds: [String!]!\n}",
+              template: "",
+              reducer:
+                'if (!state.wallet) throw new NotAWalletError("The account is not a wallet");\nstate.wallet.contactIds = [...new Set(action.input.contactIds)];',
+              errors: [
+                {
+                  id: "35bf992d-c9e9-4616-a12e-7696a6cecc1b",
+                  code: "NOT_A_WALLET",
+                  name: "NotAWalletError",
+                  description: "The account is not a wallet",
+                  template: "",
+                },
+              ],
+              examples: [],
+              scope: "global",
+            },
           ],
         },
         {
@@ -122,10 +174,10 @@ export const documentModel: DocumentModelGlobalState = {
               name: "IMPORT_TRANSACTIONS",
               description: "",
               schema:
-                'input ImportTransactionsInput {\n  batchId: String!\n  importedAt: DateTime!\n  transactions: [ImportedTransactionInput!]!\n}\n\ninput ImportedTransactionInput {\n  id: OID!\n  bookedAt: DateTime!\n  amount: Float!\n  counterparty: String!\n  description: String\n  reference: String\n  "True: the bank has not booked it yet (status PENDING)"\n  pending: Boolean\n}',
+                'input ImportTransactionsInput {\n  batchId: String!\n  importedAt: DateTime!\n  transactions: [ImportedTransactionInput!]!\n}\n\ninput ImportedTransactionInput {\n  id: OID!\n  bookedAt: DateTime!\n  amount: Float!\n  counterparty: String!\n  description: String\n  reference: String\n  "True: the bank has not booked it yet (status PENDING)"\n  pending: Boolean\n  "The stablecoin moved; null for a bank transaction"\n  token: String\n  blockNumber: Int\n  "Which of the transaction\'s transfers of this token for this wallet; with reference (the hash) it keys the row"\n  transferIndex: Int\n  "The contact the transaction is from or to, when known"\n  contactId: String\n}',
               template: "",
               reducer:
-                'if (action.input.transactions.length === 0) throw new EmptyImportError("Nothing to import");\nconst known = new Set(state.transactions.map((t) => t.reference).filter((r) => r !== null));\nfor (const t of action.input.transactions) {\n  if (t.reference && known.has(t.reference)) {\n    throw new DuplicateTransactionError(`Transaction ${t.reference} was imported before`);\n  }\n  if (t.reference) known.add(t.reference);\n  state.transactions.push({\n    id: t.id,\n    bookedAt: t.bookedAt,\n    amount: t.amount,\n    counterparty: t.counterparty,\n    description: t.description || null,\n    reference: t.reference || null,\n    category: "UNCATEGORIZED",\n    contactId: null,\n    matchedDocumentId: null,\n    matchedKind: null,\n    status: t.pending ? "PENDING" : "NEW",\n    importBatch: action.input.batchId,\n  });\n}\nstate.lastImportedAt = action.input.importedAt;',
+                'if (action.input.transactions.length === 0) throw new EmptyImportError("Nothing to import");\nconst known = new Set(state.transactions.map(rowKey).filter((k) => k !== null));\nfor (const t of action.input.transactions) {\n  const key = rowKey(t);\n  if (key && known.has(key)) {\n    throw new DuplicateTransactionError(`Transaction ${key} was imported before`);\n  }\n  if (key) known.add(key);\n  state.transactions.push({\n    id: t.id,\n    bookedAt: t.bookedAt,\n    amount: t.amount,\n    counterparty: t.counterparty,\n    description: t.description || null,\n    reference: t.reference || null,\n    category: "UNCATEGORIZED",\n    contactId: t.contactId ?? null,\n    matchedDocumentId: null,\n    matchedKind: null,\n    status: t.pending ? "PENDING" : "NEW",\n    importBatch: action.input.batchId,\n    token: t.token ?? null,\n    blockNumber: t.blockNumber ?? null,\n    transferIndex: t.transferIndex ?? null,\n  });\n}\nstate.lastImportedAt = action.input.importedAt;',
               errors: [
                 {
                   id: "1d6fcd8e-c138-47c1-9645-196bd4092d5a",

@@ -3,6 +3,7 @@
 // seen here is what is printed, not a second rendering that could drift.
 import type { InvoiceState } from "document-models/invoice";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { invoicePrintHtml } from "../../kit/invoice-print.js";
 
 /** A4 at CSS pixels (96 per inch). */
@@ -22,6 +23,7 @@ const SCREEN_SHEET = `<style>@media screen {
 }</style>`;
 
 export function InvoicePrintPreview({ state }: { state: InvoiceState }) {
+  const { t } = useTranslation("invoice");
   const html = useMemo(() => invoicePrintHtml(state).replace("</head>", `${SCREEN_SHEET}</head>`), [state]);
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -61,7 +63,7 @@ export function InvoicePrintPreview({ state }: { state: InvoiceState }) {
       <div className="sk-inv-print__sheet" style={{ width: Math.round(A4_WIDTH * scale), height: Math.round(height * scale) }}>
         <iframe
           ref={frame}
-          title="The invoice as its PDF"
+          title={t("preview.frameTitle")}
           srcDoc={html}
           // Same origin, so its height can be read; no scripts in it.
           sandbox="allow-same-origin"

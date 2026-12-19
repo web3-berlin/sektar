@@ -35,6 +35,8 @@ type ContactState {
   tags: [String!]!
   people: [ContactPerson!]!
   notes: String
+  "Addresses this contact pays from, lower case; null on contacts made before"
+  payingAddresses: [String!]
 }
 
 type PostalAddress {
@@ -122,6 +124,14 @@ input AddTagInput {
 
 input RemoveTagInput {
   tag: String!
+}
+
+input AddPayingAddressInput {
+  address: String!
+}
+
+input RemovePayingAddressInput {
+  address: String!
 }
 
 # people

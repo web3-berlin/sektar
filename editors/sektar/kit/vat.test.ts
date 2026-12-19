@@ -169,6 +169,14 @@ describe("parseRates", () => {
     for (const bad of ["abc", "19, 19", "-1", "100"])
       expect(() => parseRates(bad)).toThrow(Error);
   });
+  it("says why with a code and the offending part", () => {
+    expect(() => parseRates("19, abc")).toThrow(
+      expect.objectContaining({ code: "notARate", value: "abc" }),
+    );
+    expect(() => parseRates("19, 19")).toThrow(
+      expect.objectContaining({ code: "duplicate" }),
+    );
+  });
 });
 
 describe("booksSettingsState", () => {

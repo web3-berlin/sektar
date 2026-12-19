@@ -26,6 +26,8 @@ import {
   type InvoiceState,
 } from "document-models/invoice";
 import { Component, memo, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useFillHeight, useNarrow } from "../../../backfills/components/measure.js";
 import { SEKTAR_DRIVE_SLUG } from "../../kit/data.js";
 import type { InvoiceList, InvoiceRow, InvoiceView } from "../../kit/finance-index.js";
@@ -37,7 +39,6 @@ import {
   invoiceTotals,
   isOverdue,
   money,
-  plural,
   relativeDays,
   toDateInput,
 } from "../../kit/format.js";
@@ -63,14 +64,14 @@ type Level = 0 | 1 | 2 | 3;
 
 /** The statuses the list can be narrowed to; the index decides which invoice is in which. */
 const VIEWS: { value: InvoiceView; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "draft", label: "Drafts" },
-  { value: "open", label: "Open" },
-  { value: "overdue", label: "Overdue" },
-  { value: "settled", label: "Settled" },
+  { value: "all", label: "list.viewAll" },
+  { value: "draft", label: "list.viewDraft" },
+  { value: "open", label: "list.viewOpen" },
+  { value: "overdue", label: "list.viewOverdue" },
+  { value: "settled", label: "list.viewSettled" },
 ];
 
-const DIRECTION_NAME: Record<InvoiceDirection, string> = { OUTGOING: "Sales", INCOMING: "Purchases" };
+const DIRECTION_NAME: Record<InvoiceDirection, string> = { OUTGOING: "list.sales", INCOMING: "list.purchases" };
 
 /** The pages under the list's window are asked for once the scroll settles. */
 const ENSURE_DEBOUNCE_MS = 60;
@@ -87,10 +88,10 @@ const PARTY = "party:";
  * them: a sale's recipient (the buyer) before its issuer (us), a purchase's
  * issuer (the supplier) before its recipient (us).
  */
-function partyViews(s: InvoiceState): { value: string; name: string; party: InvoiceState["buyer"]; ours: boolean }[] {
+function partyViews(s: InvoiceState, t: TFunction): { value: string; name: string; party: InvoiceState["buyer"]; ours: boolean }[] {
   const outgoing = s.direction === "OUTGOING";
-  const recipient = { value: `${PARTY}buyer`, name: "Recipient", party: s.buyer, ours: !outgoing };
-  const issuer = { value: `${PARTY}seller`, name: "Issuer", party: s.seller, ours: outgoing };
+  const recipient = { value: `${PARTY}buyer`, name: t("list.recipient"), party: s.buyer, ours: !outgoing };
+  const issuer = { value: `${PARTY}seller`, name: t("list.issuer"), party: s.seller, ours: outgoing };
   return outgoing ? [recipient, issuer] : [issuer, recipient];
 }
 
@@ -98,13 +99,15 @@ const isCurrent = (s: unknown): s is InvoiceState => typeof s === "object" && s 
 const lineAmount = (l: InvoiceLine) => Math.round(l.quantity * l.unitPrice * 100) / 100;
 
 /** "Invoice #2026004" once issued ("Credit note #…", "Bill #…"), "Draft invoice" before. */
-function titleFor(kind: string, direction: string, number: string | null | undefined): string {
-  const name = kind === "CREDIT_NOTE" ? "Credit note" : direction === "INCOMING" ? "Bill" : "Invoice";
-  return number ? `${name} #${number}` : `Draft ${name.toLowerCase()}`;
+function titleFor(t: TFunction, kind: string, direction: string, number: string | null | undefined): string {
+  const credit = kind === "CREDIT_NOTE";
+  const bill = direction === "INCOMING";
+  if (number) return t(credit ? "list.titleCredit" : bill ? "list.titleBill" : "list.titleInvoice", { number });
+  return t(credit ? "hero.draftCredit" : bill ? "hero.draftBill" : "hero.draftInvoice");
 }
 
 /** The invoice pane's title, from the document. */
-const paneTitle = (s: InvoiceState) => titleFor(s.kind, s.direction, s.number);
+const paneTitle = (t: TFunction, s: InvoiceState) => titleFor(t, s.kind, s.direction, s.number);
 
 const directionOf = (value: string): InvoiceDirection => (value === "INCOMING" ? "INCOMING" : "OUTGOING");
 
@@ -132,10 +135,10 @@ function invoiceRates(s: InvoiceState): string[] {
 }
 
 /** The lines by category, in the order the categories first appear: how the invoice reads, and the order the stepper walks (no subtotals). */
-function groupLines(lines: readonly InvoiceLine[]): { name: string; lines: { line: InvoiceLine; n: number }[] }[] {
+function groupLines(lines: readonly InvoiceLine[], other: string): { name: string; lines: { line: InvoiceLine; n: number }[] }[] {
   const out: { name: string; lines: { line: InvoiceLine; n: number }[] }[] = [];
   lines.forEach((line, i) => {
-    const name = line.category?.trim() || "Other";
+    const name = line.category?.trim() || other;
     let g = out.find((x) => x.name === name);
     if (!g) out.push((g = { name, lines: [] }));
     g.lines.push({ line, n: i + 1 });
@@ -195,6 +198,7 @@ export function InvoicesWorkspace({
   open?: string | null;
   onNew: (direction: InvoiceDirection) => void;
 }) {
+  const { t } = useTranslation("invoice");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** The row the invoice was picked from: its header while the document loads. */
   const [picked, setPicked] = useState<InvoiceRow | null>(null);
@@ -281,8 +285,8 @@ export function InvoicesWorkspace({
     const n = counts ? (d === "OUTGOING" ? counts.outgoing : counts.incoming) : undefined;
     return {
       value: d,
-      name: DIRECTION_NAME[d],
-      meta: n === undefined ? "…" : plural(n, d === "OUTGOING" ? "invoice" : "bill"),
+      name: t(DIRECTION_NAME[d]),
+      meta: n === undefined ? "…" : t(d === "OUTGOING" ? "list.invoices" : "list.bills", { count: n }),
       icon: d === "OUTGOING" ? ("invoice" as const) : ("cart" as const),
     };
   });
@@ -307,12 +311,12 @@ export function InvoicesWorkspace({
       {/* Sales or Purchases: a second top-bar row. Narrow, the design system
           hides it and the list's title becomes the switch to the chooser. */}
       <SubBar className="sk-subbar--wide">
-        <Selector value={direction} options={directionOptions} onChange={chooseDirection} label="Direction" />
+        <Selector value={direction} options={directionOptions} onChange={chooseDirection} label={t("list.direction")} />
       </SubBar>
 
       <Workspace level={level} hasParent>
-        <Pane parent title="Invoices" flush>
-          <Selector value={direction} options={directionOptions} onChange={chooseDirection} label="Direction" list />
+        <Pane parent title={t("list.title")} flush>
+          <Selector value={direction} options={directionOptions} onChange={chooseDirection} label={t("list.direction")} list />
         </Pane>
 
         <Pane
@@ -323,17 +327,17 @@ export function InvoicesWorkspace({
           collapsed={listCollapsed}
           onToggle={() => setListCollapsed((v) => !v)}
           count={list.total}
-          header={<PaneSwitch label={DIRECTION_NAME[direction]} ariaLabel="Choose sales or purchases" onClick={() => setLevel(0)} />}
+          header={<PaneSwitch label={t(DIRECTION_NAME[direction])} ariaLabel={t("list.chooseSide")} onClick={() => setLevel(0)} />}
           trailing={
             <span className="sk-row" style={{ gap: "var(--sk-space-1)", flexWrap: "nowrap" }}>
               <Menu
-                label="Status"
+                label={t("list.status")}
                 items={VIEWS.map((v) => {
                   const n = viewCount(v.value);
                   return {
                     label: (
                       <>
-                        {v.label}
+                        {t(v.label)}
                         {n !== undefined && <span className="sk-text-muted sk-tabular"> · {n}</span>}
                       </>
                     ),
@@ -343,7 +347,7 @@ export function InvoicesWorkspace({
                 })}
                 trigger={(isOpen, toggle) => (
                   <button type="button" className="sk-btn sk-btn--ghost sk-btn--sm" aria-haspopup="menu" aria-expanded={isOpen} onClick={toggle}>
-                    {pickView.label}
+                    {t(pickView.label)}
                     <Icon name="chevron-down" size={16} mono />
                   </button>
                 )}
@@ -353,8 +357,8 @@ export function InvoicesWorkspace({
                 variant="ghost"
                 iconOnly
                 icon="plus"
-                aria-label={direction === "OUTGOING" ? "New invoice" : "New bill"}
-                title={direction === "OUTGOING" ? "New invoice" : "New bill"}
+                aria-label={direction === "OUTGOING" ? t("list.newInvoice") : t("list.newBill")}
+                title={direction === "OUTGOING" ? t("list.newInvoice") : t("list.newBill")}
                 onClick={() => onNew(direction)}
               />
             </span>
@@ -364,36 +368,36 @@ export function InvoicesWorkspace({
             <div style={{ padding: "var(--sk-space-6)" }}>
               {list.loaded && !list.stale ? (
                 list.error || query.trim() || view !== "all" ? (
-                  <EmptyState icon="invoice" title="Nothing here">
+                  <EmptyState icon="invoice" title={t("list.nothingHere")}>
                     {list.error
-                      ? `The invoices could not be loaded: ${list.error}`
+                      ? t("list.loadFailed", { error: list.error })
                       : query.trim()
-                        ? "No invoice matches that search."
-                        : `No ${pickView.label.toLowerCase()} ${direction === "OUTGOING" ? "sales invoices" : "purchase bills"}.`}
+                        ? t("list.noMatch")
+                        : t(direction === "OUTGOING" ? "list.noneSales" : "list.nonePurchases", { view: t(`${pickView.label}Lower`) })}
                   </EmptyState>
                 ) : direction === "OUTGOING" ? (
                   <EmptyState
                     icon="invoice"
-                    title="No invoices yet"
+                    title={t("list.noInvoicesYet")}
                     action={
                       <Button variant="primary" size="sm" icon="plus" onClick={() => onNew(direction)}>
-                        New invoice
+                        {t("list.newInvoice")}
                       </Button>
                     }
                   >
-                    Write your first invoice and send it to a customer.
+                    {t("list.noInvoicesText")}
                   </EmptyState>
                 ) : (
                   <EmptyState
                     icon="cart"
-                    title="No bills yet"
+                    title={t("list.noBillsYet")}
                     action={
                       <Button variant="primary" size="sm" icon="plus" onClick={() => onNew(direction)}>
-                        New bill
+                        {t("list.newBill")}
                       </Button>
                     }
                   >
-                    Add a bill you received from a supplier.
+                    {t("list.noBillsText")}
                   </EmptyState>
                 )
               ) : (
@@ -500,11 +504,12 @@ function InvoicePanes({
   doc,
   status,
 }: PanesProps & { doc: InvoiceDocument | undefined; status: "loading" | "ready" | "failed" }) {
+  const { t } = useTranslation("invoice");
   const selected = selectedId ? doc : undefined;
   const state = selected && isCurrent(selected.state.global) ? selected.state.global : null;
   const lines = useMemo(() => state?.lines ?? [], [state]);
   // The order the invoice reads in (by category): the stepper walks it.
-  const walk = useMemo(() => groupLines(lines).flatMap((g) => g.lines.map((x) => x.line)), [lines]);
+  const walk = useMemo(() => groupLines(lines, t("list.otherCategory")).flatMap((g) => g.lines.map((x) => x.line)), [lines, t]);
   const lineAt = opened.kind === "line" ? walk.findIndex((l) => l.id === opened.id) : -1;
 
   // The invoice asked for by id has loaded: its side and its view follow.
@@ -556,7 +561,7 @@ function InvoicePanes({
   });
 
   // Before the document is here, the row says what it is.
-  const title = selected && state ? paneTitle(state) : row ? titleFor(row.kind, row.direction, row.number) : "Invoice";
+  const title = selected && state ? paneTitle(t, state) : row ? titleFor(t, row.kind, row.direction, row.number) : t("list.invoice");
   const badge = selected && state ? state.number && <InvoiceStatusBadge doc={selected} /> : row?.number && <RowStatusBadge row={row} />;
 
   return (
@@ -565,7 +570,7 @@ function InvoicePanes({
         grow={1.3}
         flush
         onBack={() => onLevel(1)}
-        backLabel="Back to the list"
+        backLabel={t("list.backToList")}
         // Issued: its number and where it stands. A draft is simply that.
         title={title}
         header={badge}
@@ -573,8 +578,8 @@ function InvoicePanes({
         {!selectedId ? (
           !listEmpty && (
             <div style={{ padding: "var(--sk-space-6)" }}>
-              <EmptyState icon="invoice" title="Pick an invoice">
-                It opens here, line by line; a line opens beside it with its receipt.
+              <EmptyState icon="invoice" title={t("list.pick")}>
+                {t("list.pickText")}
               </EmptyState>
             </div>
           )
@@ -587,15 +592,15 @@ function InvoicePanes({
             </div>
           ) : (
             <div style={{ padding: "var(--sk-space-6)" }}>
-              <EmptyState icon="invoice" title="This invoice could not be opened">
-                It may have been removed.
+              <EmptyState icon="invoice" title={t("list.couldNotOpen")}>
+                {t("list.mayBeRemoved")}
               </EmptyState>
             </div>
           )
         ) : !state ? (
           <div style={{ padding: "var(--sk-space-6)" }}>
-            <EmptyState icon="invoice" title="This invoice uses the older format">
-              Open it in the invoice editor to upgrade it.
+            <EmptyState icon="invoice" title={t("list.olderFormat")}>
+              {t("list.olderFormatText")}
             </EmptyState>
           </div>
         ) : (
@@ -625,8 +630,8 @@ function InvoicePanes({
         collapsed={sideCollapsed}
         onToggle={() => onSidePref(!sideCollapsed)}
         onBack={() => onLevel(2)}
-        backLabel="Back to the invoice"
-        collapsedTitle={opened.kind === "line" ? "Line" : "Preview"}
+        backLabel={t("list.backToInvoice")}
+        collapsedTitle={opened.kind === "line" ? t("list.line") : t("list.preview")}
         header={
           state && opened.kind === "line" && lineAt >= 0 ? (
             <LineStepper at={lineAt} n={lines.indexOf(walk[lineAt]) + 1} count={walk.length} onStep={step} />
@@ -635,8 +640,8 @@ function InvoicePanes({
               value={opened.kind === "invoice" ? opened.doc : PDF}
               options={[
                 // Two lines, like the documents' tiles (name and role), so it sits on the header's edge as they do.
-                { value: PDF, name: "Print/PDF", meta: "Preview", media: <FileTypeTile kind="pdf" small /> },
-                ...partyViews(state).map((v) => ({ value: v.value, name: v.name, meta: v.party.name ?? "Not filled in", icon: "customers" as const })),
+                { value: PDF, name: t("list.printPdf"), meta: t("list.preview"), media: <FileTypeTile kind="pdf" small /> },
+                ...partyViews(state, t).map((v) => ({ value: v.value, name: v.name, meta: v.party.name ?? t("list.notFilledIn"), icon: "customers" as const })),
                 // The file, with its type, here; what it is goes in the preview's toolbar below.
                 ...state.attachments.map((a) => ({
                   value: a.id,
@@ -646,11 +651,11 @@ function InvoicePanes({
                 })),
               ]}
               onChange={(view) => onOpened({ kind: "invoice", doc: view })}
-              label="Invoice document"
+              label={t("list.invoiceDocument")}
             />
           ) : undefined
         }
-        title={state ? undefined : "Preview"}
+        title={state ? undefined : t("list.preview")}
       >
         {selected && state ? (
           opened.kind === "line" && lineAt >= 0 ? (
@@ -659,7 +664,7 @@ function InvoicePanes({
             <InvoiceDocView invoice={selected} state={state} doc={opened.kind === "invoice" ? opened.doc : PDF} />
           )
         ) : (
-          <p className="sk-small sk-text-muted">A line and its receipt open here.</p>
+          <p className="sk-small sk-text-muted">{t("list.lineOpensHere")}</p>
         )}
       </Pane>
     </>
@@ -672,20 +677,21 @@ function InvoicePanes({
 const InvoiceListItem = memo(InvoiceListItemImpl);
 
 function InvoiceListItemImpl({ row: r, selected, onPick }: { row: InvoiceRow; selected: boolean; onPick: (row: InvoiceRow) => void }) {
-  const name = r.counterpartyName || "No counterparty yet";
+  const { t } = useTranslation("invoice");
+  const name = r.counterpartyName || t("list.noCounterparty");
   const when =
     r.status === "OPEN"
-      ? `due ${relativeDays(r.dueAt)}`
+      ? t("list.dueWhen", { when: relativeDays(r.dueAt) })
       : r.status === "PAID"
-        ? `paid ${fmtShortDate(r.lastPaidAt)}`
+        ? t("list.paidOn", { date: fmtShortDate(r.lastPaidAt) })
         : r.status === "DRAFT"
           ? // What the draft covers: its delivery, else its period, else nothing yet.
             r.deliveredAt
-            ? `delivered ${fmtShortDate(r.deliveredAt)}`
+            ? t("list.deliveredOn", { date: fmtShortDate(r.deliveredAt) })
             : r.periodStart || r.periodEnd
               ? `${r.periodStart ? fmtShortDate(r.periodStart) : "…"} – ${r.periodEnd ? fmtShortDate(r.periodEnd) : "…"}`
-              : "no date"
-          : "void";
+              : t("list.noDate")
+          : t("list.void");
   return (
     <ListItem
       rich
@@ -705,7 +711,7 @@ function InvoiceListItemImpl({ row: r, selected, onPick }: { row: InvoiceRow; se
       }
       sub={[
         <span key="what" style={{ color: "var(--sk-text)" }}>
-          {r.subject || r.firstLine || "No lines"}
+          {r.subject || r.firstLine || t("list.noLines")}
         </span>,
         <span key="when" className={cx(r.overdue && "sk-text-danger")}>
           {r.issuedAt ? `${fmtShortDate(r.issuedAt)} · ` : ""}
@@ -758,6 +764,7 @@ function InvoiceRead({
   onLine: (id: string) => void;
   onInvoice: (view: string) => void;
 }) {
+  const { t: tr } = useTranslation("invoice");
   const open = useOpenInvoice(doc.header.id);
   const { mode } = useEInvoiceMode();
   const rules = eInvoiceRequirement(s, mode).rules;
@@ -777,10 +784,10 @@ function InvoiceRead({
   const total = t.gross + t.rounding;
   const other = counterparty(s);
   const overdue = isOverdue(s, now);
-  const kind = s.kind === "CREDIT_NOTE" ? "Credit note" : s.direction === "OUTGOING" ? "Sales invoice" : "Purchase bill";
+  const kind = s.kind === "CREDIT_NOTE" ? tr("read.creditNote") : s.direction === "OUTGOING" ? tr("read.salesInvoice") : tr("read.purchaseBill");
   const missing = s.lines.filter((l) => l.attachments.length === 0).length;
 
-  const groups = useMemo(() => groupLines(s.lines), [s.lines]);
+  const groups = useMemo(() => groupLines(s.lines, tr("list.otherCategory")), [s.lines, tr]);
   const rates = useMemo(() => invoiceRates(s), [s]);
   /** The invoice's own rate from a currency into its currency (either way round as stored). */
   const rateInto = (from: string): number | null => {
@@ -791,14 +798,14 @@ function InvoiceRead({
 
   const standing =
     s.status === "PAID"
-      ? `Paid ${fmtDate(s.payments.at(-1)?.paidAt)}`
+      ? tr("read.standingPaid", { date: fmtDate(s.payments.at(-1)?.paidAt) })
       : s.status === "VOID"
-        ? "Void"
+        ? tr("read.standingVoid")
         : s.status === "DRAFT"
-          ? "Not issued yet"
+          ? tr("read.standingDraft")
           : t.paid > 0
-            ? `${money(t.paid, s.currency)} paid · ${money(invoiceTotals(s).outstanding, s.currency)} to go`
-            : `Due ${relativeDays(s.dueAt)}`;
+            ? tr("read.standingPartly", { paid: money(t.paid, s.currency), left: money(invoiceTotals(s).outstanding, s.currency) })
+            : tr("read.standingDue", { when: relativeDays(s.dueAt) });
 
   return (
     <article className="sk-invbook">
@@ -806,50 +813,50 @@ function InvoiceRead({
         <Avatar name={other.name ?? "?"} size="lg" variant={s.direction === "OUTGOING" ? "sage" : "forest"} />
         <div className="sk-invbook__who">
           <div className="sk-eyebrow">
-            {kind} · {s.number ?? "Draft"}
+            {kind} · {s.number ?? tr("read.draft")}
           </div>
-          <h2 className="sk-invbook__name">{other.name ?? "No counterparty yet"}</h2>
+          <h2 className="sk-invbook__name">{other.name ?? tr("list.noCounterparty")}</h2>
           {s.subject && <div className="sk-invbook__subject">{s.subject}</div>}
         </div>
       </header>
 
       {/* Two summary boxes: what it comes to, and when. */}
       <div className="sk-invbook__summary">
-        <section className="sk-invbook__box" aria-label="Amount">
-          <div className="sk-eyebrow">Total incl. VAT</div>
+        <section className="sk-invbook__box" aria-label={tr("read.amount")}>
+          <div className="sk-eyebrow">{tr("read.totalInclVat")}</div>
           <div className="sk-numeral sk-invbook__amount">
             <Amount text={money(total, s.currency)} />
           </div>
           <div className={cx("sk-invbook__standing", overdue && "sk-text-danger")}>{standing}</div>
           <dl className="sk-invbook__figs">
-            <Fact label="Net" value={money(t.net, s.currency)} />
+            <Fact label={tr("read.net")} value={money(t.net, s.currency)} />
             {t.groups.length > 0 ? (
-              t.groups.map((g) => <Fact key={`${g.category}-${g.rate}`} label={`VAT ${g.rate}%`} value={money(g.tax, s.currency)} />)
+              t.groups.map((g) => <Fact key={`${g.category}-${g.rate}`} label={tr("read.vatRate", { rate: g.rate })} value={money(g.tax, s.currency)} />)
             ) : (
-              <Fact label="VAT" value={money(t.vat, s.currency)} />
+              <Fact label={tr("read.vat")} value={money(t.vat, s.currency)} />
             )}
-            {t.rounding !== 0 && <Fact label="Rounding" value={money(t.rounding, s.currency)} />}
-            <Fact label="Gross" value={money(total, s.currency)} strong />
+            {t.rounding !== 0 && <Fact label={tr("read.rounding")} value={money(t.rounding, s.currency)} />}
+            <Fact label={tr("read.gross")} value={money(total, s.currency)} strong />
           </dl>
         </section>
-        <section className="sk-invbook__box sk-invbook__box--dates" aria-label="Dates">
-          <div className="sk-eyebrow">Dates</div>
+        <section className="sk-invbook__box sk-invbook__box--dates" aria-label={tr("read.dates")}>
+          <div className="sk-eyebrow">{tr("read.dates")}</div>
           {/* Every date, always; each editable while the invoice allows it
               (a draft: all but the issue date, set by issuing; issued: the
               due date; paid or void: none). */}
           {/* In the order things happen: what was delivered, then the invoice's own life. */}
           <dl className="sk-invbook__dates">
-            <DateRow label="Period from" value={s.period?.start} onChange={draft ? (v) => setHeader({ periodStart: v }) : undefined} />
-            <DateRow label="Period to" value={s.period?.end} onChange={draft ? (v) => setHeader({ periodEnd: v }) : undefined} />
-            <DateRow label="Delivered" value={s.deliveredAt} onChange={draft ? (v) => setHeader({ deliveredAt: v }) : undefined} />
+            <DateRow label={tr("read.periodFrom")} value={s.period?.start} onChange={draft ? (v) => setHeader({ periodStart: v }) : undefined} />
+            <DateRow label={tr("read.periodTo")} value={s.period?.end} onChange={draft ? (v) => setHeader({ periodEnd: v }) : undefined} />
+            <DateRow label={tr("read.delivered")} value={s.deliveredAt} onChange={draft ? (v) => setHeader({ deliveredAt: v }) : undefined} />
           </dl>
           <dl className="sk-invbook__dates sk-invbook__dates--life">
-            <DateRow label="Issued" value={s.issuedAt} empty={s.status === "DRAFT" ? "on issue" : "—"} />
-            <DateRow label="Due" value={s.dueAt} danger={overdue} onChange={dueEditable ? (v) => setHeader({ dueAt: v }) : undefined} />
+            <DateRow label={tr("read.issued")} value={s.issuedAt} empty={s.status === "DRAFT" ? tr("read.onIssue") : "—"} />
+            <DateRow label={tr("read.due")} value={s.dueAt} danger={overdue} onChange={dueEditable ? (v) => setHeader({ dueAt: v }) : undefined} />
             {s.payments.length > 1 ? (
-              s.payments.map((p, i) => <DateRow key={p.id} label={`Paid (${i + 1})`} value={p.paidAt} />)
+              s.payments.map((p, i) => <DateRow key={p.id} label={tr("read.paidN", { n: i + 1 })} value={p.paidAt} />)
             ) : (
-              <DateRow label="Paid" value={s.payments[0]?.paidAt} />
+              <DateRow label={tr("read.paid")} value={s.payments[0]?.paidAt} />
             )}
           </dl>
           {dateError && <p className="sk-small sk-text-danger">{dateError}</p>}
@@ -857,10 +864,10 @@ function InvoiceRead({
       </div>
 
       {/* What the third column shows of the invoice itself: one of these, picked here or in its header. */}
-      <div className={cx("sk-invbook__views", folded && "is-plain")} role="radiogroup" aria-label="Show beside">
+      <div className={cx("sk-invbook__views", folded && "is-plain")} role="radiogroup" aria-label={tr("read.showBeside")}>
         {[
-          { value: PDF, name: "Print/PDF", meta: "Preview" },
-          ...partyViews(s).map((v) => ({ value: v.value, name: v.name, meta: v.party.name ?? "Not filled in" })),
+          { value: PDF, name: tr("list.printPdf"), meta: tr("list.preview") },
+          ...partyViews(s, tr).map((v) => ({ value: v.value, name: v.name, meta: v.party.name ?? tr("list.notFilledIn") })),
           ...s.attachments.map((a) => ({ value: a.id, name: a.fileName, meta: roleLabel(a.role) })),
         ].map((o) => {
           const on = invoiceView === o.value;
@@ -882,17 +889,17 @@ function InvoiceRead({
         {/* The next step in the invoice's life, as the editor offers it. */}
         {s.status === "DRAFT" && (
           <Button variant="primary" icon="arrow-right" disabled={s.lines.length === 0} onClick={() => setDialog("issue")}>
-            {s.direction === "INCOMING" ? "Approve the bill" : s.kind === "CREDIT_NOTE" ? "Issue the credit note" : "Issue the invoice"}
+            {s.direction === "INCOMING" ? tr("hero.approveBill") : s.kind === "CREDIT_NOTE" ? tr("hero.issueCredit") : tr("hero.issueInvoice")}
           </Button>
         )}
         {s.status === "OPEN" && (
           <Button variant="primary" icon="check" onClick={() => setDialog("pay")}>
-            Record a payment
+            {tr("hero.recordPayment")}
           </Button>
         )}
         {/* Not on a phone (stacked): the editor is a desktop tool. */}
         <Button variant="secondary" icon="arrow-up-right" className="sk-stack-hide" disabled={!open} onClick={open ?? undefined}>
-          Open in the editor
+          {tr("read.openInEditor")}
         </Button>
       </div>
       {dialog === "issue" && (
@@ -900,16 +907,16 @@ function InvoiceRead({
       )}
       {dialog === "pay" && <PaymentDialog state={s} dispatch={dispatch} onClose={() => setDialog(null)} />}
 
-      <section className="sk-invbook__lines" aria-label="Lines">
+      <section className="sk-invbook__lines" aria-label={tr("read.lines")}>
         {/* "22 lines" (and what lacks a receipt) on the left, on the bottom
             edge; the invoice's exchange rates on the right, one per line. */}
         <div className="sk-invbook__lines-head">
           <span className="sk-invbook__lines-count">
-            <span className="sk-eyebrow">{plural(s.lines.length, "line")}</span>
+            <span className="sk-eyebrow">{tr("line.summary_lines", { count: s.lines.length })}</span>
             {missing > 0 && (
               <span className="sk-invbook__missing">
                 <span className="sk-invbook__dot" aria-hidden="true" />
-                {missing} without a receipt
+                {tr("read.withoutReceipt", { count: missing })}
               </span>
             )}
           </span>
@@ -933,7 +940,7 @@ function InvoiceRead({
             </ul>
           </div>
         ))}
-        {s.lines.length === 0 && <p className="sk-small sk-text-muted">No lines yet.</p>}
+        {s.lines.length === 0 && <p className="sk-small sk-text-muted">{tr("read.noLinesYet")}</p>}
       </section>
 
     </article>
@@ -1022,6 +1029,7 @@ function LineRow({
   active: boolean;
   onOpen: () => void;
 }) {
+  const { t } = useTranslation("invoice");
   const original = line.original && line.original.currency !== currency ? line.original : null;
   const factor = original ? (original.rate ?? rate(original.currency)) : null;
   const receipts = line.attachments.length;
@@ -1033,7 +1041,7 @@ function LineRow({
       onClick={onOpen}
       data-sk-drill={3}
       aria-current={active || undefined}
-      aria-label={`Line ${n}: ${line.quantity} × ${line.description}`}
+      aria-label={t("row.label", { n, quantity: line.quantity, description: line.description })}
     >
       {/* How many, in front of what: "1 × Toggl". */}
       <span className="sk-invbook__qty" aria-hidden="true">
@@ -1052,7 +1060,7 @@ function LineRow({
         {/* More than one: what one costs, under what it is. */}
         {(line.quantity !== 1 || line.note) && (
           <span className="sk-invbook__line-meta">
-            {[line.quantity !== 1 ? `Unit cost: ${money(line.unitPrice, currency)}` : null, line.note].filter(Boolean).join(" · ")}
+            {[line.quantity !== 1 ? t("row.unitCost", { price: money(line.unitPrice, currency) }) : null, line.note].filter(Boolean).join(" · ")}
           </span>
         )}
       </span>
@@ -1068,7 +1076,7 @@ function LineRow({
       </span>
       <span
         className={cx("sk-invbook__mark", receipts === 0 && "is-missing")}
-        title={receipts === 0 ? "No receipt yet" : plural(receipts, "receipt")}
+        title={receipts === 0 ? t("row.noReceiptYet") : t("row.receipts", { count: receipts })}
       >
         {receipts === 0 ? <span className="sk-invbook__dot" /> : <Icon name="check" size={16} mono />}
       </span>
@@ -1086,16 +1094,17 @@ function LineRow({
  * invoice itself is "Show beside" in the middle pane.
  */
 function LineStepper({ at, n, count, onStep }: { at: number; n: number; count: number; onStep: (by: number) => void }) {
+  const { t } = useTranslation("invoice");
   return (
     <div className="sk-invbook__stepper">
       <span className="sk-invbook__step">
-        Line <b>{n}</b> of {count}
+        <Trans i18nKey="stepper.line" ns="invoice" values={{ n, total: count }} components={{ b: <b /> }} />
       </span>
       <span className="sk-pane__spacer" />
-      <button type="button" className="sk-btn sk-btn--ghost sk-btn--sm sk-btn--icon" aria-label="Line above" title="Line above (↑)" disabled={at === 0} onClick={() => onStep(-1)}>
+      <button type="button" className="sk-btn sk-btn--ghost sk-btn--sm sk-btn--icon" aria-label={t("stepper.above")} title={t("stepper.aboveKey")} disabled={at === 0} onClick={() => onStep(-1)}>
         <Icon name="chevron-down" size={16} mono className="sk-invbook__up" />
       </button>
-      <button type="button" className="sk-btn sk-btn--ghost sk-btn--sm sk-btn--icon" aria-label="Line below" title="Line below (↓)" disabled={at === count - 1} onClick={() => onStep(1)}>
+      <button type="button" className="sk-btn sk-btn--ghost sk-btn--sm sk-btn--icon" aria-label={t("stepper.below")} title={t("stepper.belowKey")} disabled={at === count - 1} onClick={() => onStep(1)}>
         <Icon name="chevron-down" size={16} mono />
       </button>
     </div>
@@ -1104,6 +1113,7 @@ function LineStepper({ at, n, count, onStep }: { at: number; n: number; count: n
 
 /** A line opened: its facts, then its receipts. */
 function LineView({ documentId, state: s, line }: { documentId: string; state: InvoiceState; line: InvoiceLine }) {
+  const { t } = useTranslation("invoice");
   const [receipt, setReceipt] = useState<string | null>(line.attachments[0]?.id ?? null);
   const shown = line.attachments.find((a) => a.id === receipt) ?? line.attachments[0];
   // The line as the PDF prints it: its headers, its cells; the currency said
@@ -1128,7 +1138,7 @@ function LineView({ documentId, state: s, line }: { documentId: string; state: I
         setReceipt(id);
       }
     } catch (e) {
-      setError(`Could not add it: ${e instanceof Error ? e.message : String(e)}`);
+      setError(t("lineView.couldNotAdd", { message: e instanceof Error ? e.message : String(e) }));
     } finally {
       setBusy(false);
     }
@@ -1138,7 +1148,7 @@ function LineView({ documentId, state: s, line }: { documentId: string; state: I
     setConfirm(false);
     setError(null);
     dispatchActions(actions.removeAttachment({ id: shown.id }), documentId).catch((e: unknown) =>
-      setError(`Could not remove it: ${e instanceof Error ? e.message : String(e)}`),
+      setError(t("lineView.couldNotRemove", { message: e instanceof Error ? e.message : String(e) })),
     );
     setReceipt(line.attachments.find((a) => a.id !== shown.id)?.id ?? null);
   };
@@ -1178,14 +1188,14 @@ function LineView({ documentId, state: s, line }: { documentId: string; state: I
             </tr>
           </tbody>
         </table>
-        <div className="sk-invbook-line__currency">All amounts in {s.currency}</div>
+        <div className="sk-invbook-line__currency">{t("lineView.allAmountsIn", { currency: s.currency })}</div>
       </div>
       {line.attachments.length > 1 && (
         <Selector
           value={shown?.id ?? ""}
           options={line.attachments.map((a) => ({ value: a.id, name: a.fileName, meta: roleLabel(a.role) }))}
           onChange={setReceipt}
-          label="Receipt"
+          label={t("lineView.receipt")}
         />
       )}
       {shown ? (
@@ -1206,13 +1216,13 @@ function LineView({ documentId, state: s, line }: { documentId: string; state: I
           <span className="sk-invbook__dot" aria-hidden="true" />
           <div className="sk-stack sk-stack--2">
             <div>
-              <div className="sk-weight-medium">No receipt on this line yet</div>
-              <div className="sk-caption">{closed ? "A void invoice takes no documents." : "Add the receipt or invoice behind this cost."}</div>
+              <div className="sk-weight-medium">{t("lineView.noReceipt")}</div>
+              <div className="sk-caption">{closed ? t("lineView.voidNoDocs") : t("lineView.addBehind")}</div>
             </div>
             {!closed && (
               <span>
                 <Button size="sm" variant="primary" icon="upload" disabled={!client || busy} onClick={() => input.current?.click()}>
-                  {busy ? "Adding…" : "Add a receipt"}
+                  {busy ? t("lineView.adding") : t("lineView.addReceipt")}
                 </Button>
               </span>
             )}
@@ -1223,21 +1233,21 @@ function LineView({ documentId, state: s, line }: { documentId: string; state: I
         <div className="sk-invbook-line__receipt-actions">
           {confirm ? (
             <>
-              <span className="sk-small">Remove {shown.fileName}?</span>
+              <span className="sk-small">{t("lineView.removeQuestion", { name: shown.fileName })}</span>
               <Button size="sm" variant="danger" onClick={remove}>
-                Remove
+                {t("lineView.remove")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>
-                Keep
+                {t("lineView.keep")}
               </Button>
             </>
           ) : (
             <>
               <Button size="sm" variant="ghost" icon="upload" disabled={!client || busy} onClick={() => input.current?.click()}>
-                {busy ? "Adding…" : "Add a receipt"}
+                {busy ? t("lineView.adding") : t("lineView.addReceipt")}
               </Button>
               <Button size="sm" variant="ghost" icon="close" onClick={() => setConfirm(true)}>
-                Remove this receipt
+                {t("lineView.removeReceipt")}
               </Button>
             </>
           )}
@@ -1283,9 +1293,10 @@ function useColumnWidths(s: InvoiceState): number[] {
  * documents.
  */
 function InvoiceDocView({ invoice, state: s, doc }: { invoice: InvoiceDocument; state: InvoiceState; doc: string }) {
+  const { t } = useTranslation("invoice");
   const attachment = s.attachments.find((a) => a.id === doc);
   if (attachment) return <FilePreviewFrame key={attachment.id} documentId={invoice.header.id} attachment={attachment} named />;
-  const party = partyViews(s).find((v) => v.value === doc);
+  const party = partyViews(s, t).find((v) => v.value === doc);
   if (party) return <PartyDetails role={party.name} party={party.party} ours={party.ours} />;
   return (
     <div className="sk-invbook-pdf">

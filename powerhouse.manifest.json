@@ -282,6 +282,10 @@
     {
       "id": "@powerhousedao/distyra-piece",
       "name": "Distyra"
+    },
+    {
+      "id": "@powerhousedao/etherscan-piece",
+      "name": "Etherscan"
     }
   ],
   "config": []

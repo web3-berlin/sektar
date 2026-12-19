@@ -8,20 +8,33 @@ import {
   TransactionPendingError,
 } from "../../gen/feed/error.js";
 
+// A bank row is keyed by its reference; a chain transfer by the transaction hash
+// and its place among that transaction's transfers (0 is a valid place).
+const rowKey = (t: {
+  reference?: string | null;
+  transferIndex?: number | null;
+}) =>
+  t.reference
+    ? t.transferIndex === undefined || t.transferIndex === null
+      ? t.reference
+      : `${t.reference}#${t.transferIndex}`
+    : null;
+
 export const bankAccountFeedOperations: BankAccountFeedOperations = {
   importTransactionsOperation(state, action) {
     if (action.input.transactions.length === 0)
       throw new EmptyImportError("Nothing to import");
     const known = new Set(
-      state.transactions.map((t) => t.reference).filter((r) => r !== null),
+      state.transactions.map(rowKey).filter((k) => k !== null),
     );
     for (const t of action.input.transactions) {
-      if (t.reference && known.has(t.reference)) {
+      const key = rowKey(t);
+      if (key && known.has(key)) {
         throw new DuplicateTransactionError(
-          `Transaction ${t.reference} was imported before`,
+          `Transaction ${key} was imported before`,
         );
       }
-      if (t.reference) known.add(t.reference);
+      if (key) known.add(key);
       state.transactions.push({
         id: t.id,
         bookedAt: t.bookedAt,
@@ -30,11 +43,14 @@ export const bankAccountFeedOperations: BankAccountFeedOperations = {
         description: t.description || null,
         reference: t.reference || null,
         category: "UNCATEGORIZED",
-        contactId: null,
+        contactId: t.contactId ?? null,
         matchedDocumentId: null,
         matchedKind: null,
         status: t.pending ? "PENDING" : "NEW",
         importBatch: action.input.batchId,
+        token: t.token ?? null,
+        blockNumber: t.blockNumber ?? null,
+        transferIndex: t.transferIndex ?? null,
       });
     }
     state.lastImportedAt = action.input.importedAt;

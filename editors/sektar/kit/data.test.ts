@@ -19,6 +19,7 @@ vi.mock("@powerhousedao/reactor-browser", () => ({
   addFolder: (...args: unknown[]) => addFolder(...args) as unknown,
   addDocument: (...args: unknown[]) => addDocument(...args) as unknown,
   dispatchActions: (...args: unknown[]) => dispatchActions(...args) as unknown,
+  loadDriveNodes: () => Promise.resolve([]),
 }));
 
 const drive = (id: string) =>
@@ -167,5 +168,35 @@ describe("createInvoice payment instructions", () => {
   it("adds no action without a business IBAN", async () => {
     expect(await create("OUTGOING", null)).toHaveLength(0);
     expect(await create("OUTGOING")).toHaveLength(0);
+  });
+});
+
+describe("createInvoice", () => {
+  const input = (currency?: string) => ({
+    direction: "OUTGOING" as const,
+    party: { name: "Client" },
+    currency,
+    lines: [],
+  });
+  const actionTypes = () =>
+    (dispatchActions.mock.calls[0]![0] as { type: string; input: unknown }[]).map(
+      (a) => a.type,
+    );
+
+  beforeEach(() => {
+    addDocument.mockResolvedValue({ id: "inv" });
+  });
+
+  it("sets the chosen currency when it is not the initial one", async () => {
+    await createInvoice(drive("d8"), input("USD"));
+    const set = (
+      dispatchActions.mock.calls[0]![0] as { type: string; input: unknown }[]
+    ).find((a) => a.type === "SET_CURRENCY");
+    expect(set?.input).toEqual({ currency: "USD" });
+  });
+
+  it("leaves the initial currency alone", async () => {
+    await createInvoice(drive("d8"), input("EUR"));
+    expect(actionTypes()).not.toContain("SET_CURRENCY");
   });
 });

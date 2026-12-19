@@ -19,6 +19,8 @@ import {
   type VatCategory,
 } from "document-models/invoice";
 import { useMemo, useRef, useState, type DragEvent } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { fileKind } from "../../kit/files.js";
 import { fmtDate, fromDateInput, money, toDateInput } from "../../kit/format.js";
 import { attachFile, describeFile, fmtNumber, parseNumber, unitLabel, UNITS, VAT_CATEGORIES, vatLabel } from "../../kit/invoice.js";
@@ -61,6 +63,7 @@ export function LineList({
   activeAttachment: string | null;
   onShowAttachment: (id: string) => void;
 }) {
+  const { t } = useTranslation("invoice");
   const client = useAttachments();
   const profile = useVatProfile();
   const [editing, setEditing] = useState<InvoiceLine | "new" | null>(null);
@@ -80,7 +83,7 @@ export function LineList({
     if (!client || !files.length) return;
     const vat = lastVat(state, profile.standard);
     const currency = costCurrency(state);
-    run(`Adding ${files.length === 1 ? files[0].name : `${files.length} receipts`}…`, async () => {
+    run(files.length === 1 ? t("line.adding", { name: files[0].name }) : t("line.addingReceipts", { count: files.length }), async () => {
       for (const file of files) {
         const id = generateId();
         dispatch(
@@ -102,7 +105,7 @@ export function LineList({
 
   const attachTo = (lineId: string, files: File[]) => {
     if (!client || !files.length) return;
-    run(`Attaching ${files.length === 1 ? files[0].name : `${files.length} files`}…`, async () => {
+    run(files.length === 1 ? t("line.attaching", { name: files[0].name }) : t("line.attachingFiles", { count: files.length }), async () => {
       for (const file of files) await attachFile(client, documentId, file, { lineId, role: "RECEIPT" });
     });
   };
@@ -145,15 +148,15 @@ export function LineList({
             }}
           />
           <Button variant="secondary" icon="plus" onClick={() => setEditing("new")}>
-            Add a line
+            {t("line.add")}
           </Button>
           <Button variant="ghost" icon="upload" disabled={!client || busy !== null} onClick={() => picker.current?.click()}>
-            Re-bill receipts
+            {t("line.rebillReceipts")}
           </Button>
           <span className="sk-caption sk-inv-lines__drop-hint">
             {client
-              ? "Or drop receipts here: each becomes a re-billed line with its receipt attached"
-              : "Receipts need a switchboard behind the drive"}
+              ? t("line.dropHint")
+              : t("line.noSwitchboard")}
           </span>
         </div>
       )}
@@ -178,17 +181,17 @@ export function LineList({
           }
         />
       )}
-      {state.lines.length > 0 && <span className="sk-caption">{lineSummary(state)}</span>}
+      {state.lines.length > 0 && <span className="sk-caption">{lineSummary(state, t)}</span>}
     </div>
   );
 }
 
-function lineSummary(state: InvoiceState): string {
+function lineSummary(state: InvoiceState, t: TFunction): string {
   const rebilled = state.lines.filter((l) => l.original).length;
   const receipts = state.lines.reduce((n, l) => n + l.attachments.length, 0);
-  const parts = [`${state.lines.length} line${state.lines.length === 1 ? "" : "s"}`];
-  if (rebilled) parts.push(`${rebilled} re-billed`);
-  if (receipts) parts.push(`${receipts} receipt${receipts === 1 ? "" : "s"} attached`);
+  const parts = [t("line.summary_lines", { count: state.lines.length })];
+  if (rebilled) parts.push(t("line.summary_rebilled", { count: rebilled }));
+  if (receipts) parts.push(t("line.summary_receipts", { count: receipts }));
   return parts.join(" · ");
 }
 
@@ -217,6 +220,7 @@ function LineRow({
   onAttach: (files: File[]) => void;
   dispatch: Dispatch;
 }) {
+  const { t } = useTranslation("invoice");
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const cur = state.currency;
@@ -263,12 +267,12 @@ function LineRow({
               <span className={cx("sk-inv-line__rebill", (toFill || noRate) && "is-warn")}>
                 <Icon name="arrow-right" size={16} />
                 {toFill
-                  ? "Re-billed cost: fill in what it cost"
+                  ? t("line.rebillFill")
                   : o.currency === cur
-                    ? `Re-bills ${money(o.amount, o.currency)}`
+                    ? t("line.rebills", { amount: money(o.amount, o.currency) })
                     : rate === null
-                      ? `Re-bills ${money(o.amount, o.currency)} · no ${o.currency}–${cur} rate yet`
-                      : `Re-bills ${money(o.amount, o.currency)} at ${fmtNumber(rate)}${o.rate !== null ? " (own rate)" : ""}`}
+                      ? t("line.rebillsNoRate", { amount: money(o.amount, o.currency), from: o.currency, to: cur })
+                      : t(o.rate !== null ? "line.rebillsAtOwn" : "line.rebillsAt", { amount: money(o.amount, o.currency), rate: fmtNumber(rate) })}
               </span>
             )}
             {line.note && <span className="sk-inv-line__note">{line.note}</span>}
@@ -282,15 +286,15 @@ function LineRow({
         </button>
         {!locked && (
           <Menu
-            label="Line actions"
+            label={t("line.actions")}
             align="end"
             items={[
-              { label: "Edit", onSelect: onEdit },
-              { label: "Attach a receipt", disabled: !canAttach, onSelect: () => input.current?.click() },
-              { label: "Move up", disabled: index === 0, onSelect: () => dispatch(actions.moveLine({ id: line.id, index: index - 1 })) },
-              { label: "Move down", disabled: index === count - 1, onSelect: () => dispatch(actions.moveLine({ id: line.id, index: index + 1 })) },
+              { label: t("line.edit"), onSelect: onEdit },
+              { label: t("line.attachReceipt"), disabled: !canAttach, onSelect: () => input.current?.click() },
+              { label: t("line.moveUp"), disabled: index === 0, onSelect: () => dispatch(actions.moveLine({ id: line.id, index: index - 1 })) },
+              { label: t("line.moveDown"), disabled: index === count - 1, onSelect: () => dispatch(actions.moveLine({ id: line.id, index: index + 1 })) },
               {
-                label: "Duplicate",
+                label: t("line.duplicate"),
                 onSelect: () =>
                   dispatch(
                     actions.addLine({
@@ -312,17 +316,17 @@ function LineRow({
                     }),
                   ),
               },
-              { label: "Remove", danger: true, onSelect: () => dispatch(actions.removeLine({ id: line.id })) },
+              { label: t("line.remove"), danger: true, onSelect: () => dispatch(actions.removeLine({ id: line.id })) },
             ]}
             trigger={(open, toggle) => (
-              <button type="button" className="sk-more" aria-haspopup="menu" aria-expanded={open} aria-label="Line actions" onClick={toggle}>
+              <button type="button" className="sk-more" aria-haspopup="menu" aria-expanded={open} aria-label={t("line.actions")} onClick={toggle}>
                 <span />
               </button>
             )}
           />
         )}
         {locked && canAttach && (
-          <Button size="sm" variant="ghost" iconOnly icon="upload" aria-label="Attach a receipt" title="Attach a receipt" onClick={() => input.current?.click()} />
+          <Button size="sm" variant="ghost" iconOnly icon="upload" aria-label={t("line.attachReceipt")} title={t("line.attachReceipt")} onClick={() => input.current?.click()} />
         )}
         <input
           ref={input}
@@ -419,6 +423,8 @@ function LineModal({
   onSave: (action: InvoiceAction) => void;
   onRemove?: () => void;
 }) {
+  const { t } = useTranslation("invoice");
+  const { t: common } = useTranslation("common");
   const profile = useVatProfile();
   const [d, setD] = useState<Draft>(() => toDraft(state, line, profile.standard));
   // The period and the note are seldom needed: folded unless the line has them.
@@ -460,11 +466,11 @@ function LineModal({
       attachments: line?.attachments ?? [],
     };
     let problem = lineProblem(next);
-    if (!problem && quantity === null) problem = "The quantity must be a number";
-    if (!problem && d.rebill && amount === null) problem = "Fill in what the cost was";
-    if (!problem && d.ownRate && own === null) problem = "Fill in the rate, or use the invoice's";
+    if (!problem && quantity === null) problem = t("line.problemQuantity");
+    if (!problem && d.rebill && amount === null) problem = t("line.problemCost");
+    if (!problem && d.ownRate && own === null) problem = t("line.problemRate");
     return { line: next, rate, problem };
-  }, [d, line, state.exchangeRates, cur]);
+  }, [d, line, state.exchangeRates, cur, t]);
 
   const derived = d.rebill && candidate.rate !== null;
   const invoiceRate = d.rebill ? findRate(state.exchangeRates, d.originalCurrency.trim().toUpperCase(), cur) : null;
@@ -496,45 +502,45 @@ function LineModal({
 
   return (
     <Modal
-      title={line ? "Edit the line" : "Add a line"}
+      title={line ? t("line.modalEdit") : t("line.modalAdd")}
       onClose={onClose}
       footer={
         <>
           {onRemove && (
             <Button variant="ghost" className="sk-inv-modal__remove" onClick={onRemove}>
-              Remove
+              {t("line.remove")}
             </Button>
           )}
           <span className="sk-grow" />
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {common("actions.cancel")}
           </Button>
           <Button variant="primary" disabled={!!candidate.problem} onClick={save}>
-            {line ? "Save" : "Add"} · {money(lineNet(candidate.line), cur)}
+            {line ? common("actions.save") : t("line.saveAdd")} · {money(lineNet(candidate.line), cur)}
           </Button>
         </>
       }
     >
       <div className="sk-inv-form sk-inv-line-form">
-        <Field label="Description" required className="sk-inv-form__wide">
-          <Input value={d.description} onChange={(e) => set("description", e.target.value)} placeholder="What is being invoiced" autoFocus />
+        <Field label={t("line.description")} required className="sk-inv-form__wide">
+          <Input value={d.description} onChange={(e) => set("description", e.target.value)} placeholder={t("line.descriptionPlaceholder")} autoFocus />
         </Field>
 
         <div className="sk-inv-form__wide sk-inv-switchrow">
           <label className="sk-check">
             <input type="checkbox" checked={d.rebill} onChange={(e) => set("rebill", e.target.checked)} />
-            <span>Re-bill a cost</span>
+            <span>{t("line.rebillCost")}</span>
           </label>
-          <span className="sk-caption">Forward billing: what it cost, in the currency of the receipt</span>
+          <span className="sk-caption">{t("line.rebillHint")}</span>
         </div>
 
         {d.rebill && (
           <div className="sk-inv-form__wide sk-inv-rebill">
             <div className="sk-inv-form__pair">
-              <Field label="It cost">
+              <Field label={t("line.itCost")}>
                 <Input inputMode="decimal" value={d.originalAmount} onChange={(e) => set("originalAmount", e.target.value)} placeholder="0,00" />
               </Field>
-              <Field label="Currency">
+              <Field label={t("line.currency")}>
                 <Input value={d.originalCurrency} onChange={(e) => set("originalCurrency", e.target.value.toUpperCase())} maxLength={3} />
               </Field>
             </div>
@@ -542,17 +548,17 @@ function LineModal({
               <div className="sk-inv-rebill__rate">
                 <label className="sk-check">
                   <input type="checkbox" checked={d.ownRate} onChange={(e) => set("ownRate", e.target.checked)} />
-                  <span>This cost has its own rate</span>
+                  <span>{t("line.ownRate")}</span>
                 </label>
                 {d.ownRate ? (
-                  <Field label={`1 ${d.originalCurrency || "…"} in ${cur}`} hint="E.g. the rate on the card statement">
+                  <Field label={t("line.ownRateLabel", { from: d.originalCurrency || "…", to: cur })} hint={t("line.ownRateHint")}>
                     <Input inputMode="decimal" value={d.originalRate} onChange={(e) => set("originalRate", e.target.value)} />
                   </Field>
                 ) : (
                   <span className={cx("sk-small", invoiceRate === null && "sk-text-danger")}>
                     {invoiceRate === null
-                      ? `No ${d.originalCurrency}–${cur} rate on the invoice yet: add it under Currency, or give this cost its own.`
-                      : `At the invoice's rate: 1 ${d.originalCurrency} = ${fmtNumber(invoiceRate)} ${cur}`}
+                      ? t("line.noInvoiceRate", { from: d.originalCurrency, to: cur })
+                      : t("line.invoiceRate", { from: d.originalCurrency, rate: fmtNumber(invoiceRate), to: cur })}
                   </span>
                 )}
               </div>
@@ -561,10 +567,10 @@ function LineModal({
         )}
 
         <div className="sk-inv-form__triple sk-inv-form__wide">
-          <Field label="Quantity">
+          <Field label={t("line.quantity")}>
             <Input inputMode="decimal" value={d.quantity} onChange={(e) => set("quantity", e.target.value)} />
           </Field>
-          <Field label="Unit">
+          <Field label={t("line.unit")}>
             <Select value={d.unitCode} onChange={(e) => set("unitCode", e.target.value)}>
               {!UNITS.some((u) => u.code === d.unitCode) && <option value={d.unitCode}>{d.unitCode}</option>}
               {UNITS.map((u) => (
@@ -574,7 +580,7 @@ function LineModal({
               ))}
             </Select>
           </Field>
-          <Field label={`Price per ${unitLabel(d.unitCode)} (${cur})`} hint={derived ? "From the cost and the rate" : "Excluding VAT"}>
+          <Field label={t("line.pricePer", { unit: unitLabel(d.unitCode), currency: cur })} hint={derived ? t("line.priceDerived") : t("line.priceHint")}>
             <Input
               inputMode="decimal"
               value={derived ? fmtNumber(candidate.line.unitPrice, 2) : d.unitPrice}
@@ -585,7 +591,7 @@ function LineModal({
         </div>
 
         <div className="sk-inv-form__pair sk-inv-form__wide">
-          <Field label="VAT" hint={VAT_CATEGORIES.find((c) => c.value === d.vatCategory)?.hint}>
+          <Field label={t("line.vat")} hint={VAT_CATEGORIES.find((c) => c.value === d.vatCategory)?.hint}>
             <Select value={d.vatCategory} onChange={(e) => set("vatCategory", e.target.value as VatCategory)}>
               {VAT_CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -595,7 +601,7 @@ function LineModal({
             </Select>
           </Field>
           {d.vatCategory === "STANDARD" ? (
-            <Field label="Rate">
+            <Field label={t("line.rate")}>
               <span className="sk-inv-rates">
                 {rateOptions(profile.rates, line?.vatCategory === "STANDARD" ? line.vatRate : null).map((r) => (
                   <button
@@ -607,7 +613,7 @@ function LineModal({
                     {r} %
                   </button>
                 ))}
-                <Input className="sk-inv-rate-input" inputMode="decimal" value={d.vatRate} onChange={(e) => set("vatRate", e.target.value)} aria-label="Other rate" />
+                <Input className="sk-inv-rate-input" inputMode="decimal" value={d.vatRate} onChange={(e) => set("vatRate", e.target.value)} aria-label={t("line.otherRate")} />
               </span>
             </Field>
           ) : (
@@ -615,7 +621,7 @@ function LineModal({
           )}
         </div>
 
-        <Field label="Category" hint="For the books: Software, Travel…">
+        <Field label={t("line.category")} hint={t("line.categoryHint")}>
           <Input value={d.category} onChange={(e) => set("category", e.target.value)} list="sk-inv-categories" />
         </Field>
         <datalist id="sk-inv-categories">
@@ -626,21 +632,21 @@ function LineModal({
         {more ? (
           <>
           <div className="sk-inv-form__pair">
-            <Field label="From">
+            <Field label={t("line.periodFrom")}>
               <Input type="date" value={d.periodStart} onChange={(e) => set("periodStart", e.target.value)} />
             </Field>
-            <Field label="To">
+            <Field label={t("line.periodTo")}>
               <Input type="date" value={d.periodEnd} onChange={(e) => set("periodEnd", e.target.value)} />
             </Field>
           </div>
-          <Field label="Note on the line" className="sk-inv-form__wide">
+          <Field label={t("line.note")} className="sk-inv-form__wide">
             <Textarea rows={2} value={d.note} onChange={(e) => set("note", e.target.value)} />
           </Field>
             </>
         ) : (
           <div className="sk-inv-form__end">
             <Button variant="link" size="sm" onClick={() => setMore(true)}>
-              Period and note
+              {t("line.periodAndNote")}
             </Button>
           </div>
         )}
@@ -650,7 +656,7 @@ function LineModal({
         {line && line.attachments.length > 0 && (
           <div className="sk-inv-form__wide">
             <Badge tone="outline">
-              {line.attachments.length} receipt{line.attachments.length === 1 ? "" : "s"} on this line
+              {t("line.receiptsOn", { count: line.attachments.length })}
             </Badge>
           </div>
         )}
@@ -660,8 +666,9 @@ function LineModal({
 }
 
 function ReadRate() {
+  const { t } = useTranslation("invoice");
   return (
-    <Field label="Rate" hint="No VAT is charged in this category">
+    <Field label={t("line.rate")} hint={t("line.noVatHint")}>
       <Input value="0 %" readOnly />
     </Field>
   );

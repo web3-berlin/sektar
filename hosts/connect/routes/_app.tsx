@@ -20,6 +20,8 @@ import {
 } from "react";
 import bannerDark from "../../../editors/sektar/design/shapes/sektar-growth-four-column-combined-dark.svg";
 import bannerLight from "../../../editors/sektar/design/shapes/sektar-growth-four-column-combined-light.svg";
+import { useTranslation } from "react-i18next";
+import { currentLanguage } from "../../../editors/sektar/i18n/index.js";
 import {
   Button,
   cx,
@@ -96,7 +98,11 @@ function useBindDriveApps() {
   }, [drives]);
 }
 
-function pageTitle(pathname: string, product: Product) {
+function pageTitle(
+  pathname: string,
+  product: Product,
+  t: (key: string) => string,
+) {
   const nav = [
     ...product.nav,
     ...(product.beforeDrive ?? []),
@@ -105,12 +111,13 @@ function pageTitle(pathname: string, product: Product) {
   ].find((n) => navMatches(pathname, n.to));
   if (nav) return nav.label;
   if (pathname.startsWith("/d/")) return product.drive.label;
-  if (pathname.startsWith("/settings")) return "Settings";
-  if (pathname.startsWith("/search")) return "Search";
+  if (pathname.startsWith("/settings")) return t("nav.settings");
+  if (pathname.startsWith("/search")) return t("nav.search");
   return "Sektar";
 }
 
 function Shell() {
+  const { t } = useTranslation();
   // Connect wires the theme-change handler in its own skeleton/load screens,
   // which a custom shell replaces: register it here so the light/dark/auto
   // toggles (ours and Connect's settings page) keep working.
@@ -187,7 +194,7 @@ function Shell() {
           <Sidebar product={product} />
           <div className="sk-shell__main">
             <TopBar
-              title={pageTitle(pathname, product)}
+              title={pageTitle(pathname, product, t)}
               product={product}
               onMenu={toggleMenu}
             />
@@ -196,7 +203,9 @@ function Shell() {
                 apps, Workflow Studio and Connect's settings fill edge to edge. */}
             <main className="sk-shell__content sk-shell__content--flush">
               <Suspense fallback={<PageSkeleton />}>
-                <Outlet />
+                {/* Keyed by the language: Connect's settings frame reads its
+                    tab labels once per mount, so a switch remounts the page. */}
+                <Outlet key={currentLanguage()} />
               </Suspense>
             </main>
           </div>
@@ -230,6 +239,7 @@ function Sidebar({
 }) {
   // The product's drive by slug; by id when a store still holds two with
   // that slug (see driveFor), by slug until the drives have loaded.
+  const { t } = useTranslation();
   const drives = useDrives();
   const driveParam = driveFor(drives, product)?.param ?? product.drive.slug;
   const pathname = useRouterState({ select: (st) => st.location.pathname });
@@ -241,7 +251,7 @@ function Sidebar({
           iconOnly
           icon="close"
           className="sk-drawer__close"
-          aria-label="Close menu"
+          aria-label={t("nav.closeMenu")}
           onClick={onNavigate}
         />
       )}
@@ -305,7 +315,7 @@ function Sidebar({
             }}
           >
             <Icon name="settings" />
-            <span className="sk-nav__label">Settings</span>
+            <span className="sk-nav__label">{t("nav.settings")}</span>
           </Link>
         </li>
       </ul>
@@ -314,7 +324,7 @@ function Sidebar({
         {product.id === "finance" && (
           <PromoCard
             art={{ light: bannerLight, dark: bannerDark }}
-            title="Connect a bank"
+            title={t("nav.connectBank")}
             action={
               <Link
                 to="/finops/transactions"
@@ -370,6 +380,7 @@ function TopBar({
   product: Product;
   onMenu: () => void;
 }) {
+  const { t } = useTranslation();
   const [searching, setSearching] = useState(false);
   return (
     <header className={cx("sk-topbar", searching && "is-searching")}>
@@ -377,7 +388,7 @@ function TopBar({
         type="button"
         className="sk-btn sk-btn--icon sk-btn--ghost sk-topbar__menu"
         aria-label="Menu"
-        title="Show or hide the sidebar"
+        title={t("nav.toggleSidebar")}
         onClick={onMenu}
       >
         <Icon name="menu" />
@@ -389,7 +400,7 @@ function TopBar({
         <button
           type="button"
           className="sk-btn sk-btn--icon sk-btn--ghost sk-topbar__search-btn"
-          aria-label={searching ? "Close search" : "Search"}
+          aria-label={searching ? t("nav.closeSearch") : t("nav.search")}
           aria-expanded={searching}
           onClick={() => setSearching((v) => !v)}
         >

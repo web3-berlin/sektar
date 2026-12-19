@@ -262,6 +262,7 @@ export function accountRows(
     .filter((t) => t.status !== "EXCLUDED" && t.status !== "PENDING")
     .reduce((sum, t) => sum + num(t.amount), num(state.openingBalance));
   const iban = str(state.iban)?.replace(/\s+/g, "") ?? null;
+  const wallet = state.wallet ?? null;
   return {
     account: {
       document_id: documentId,
@@ -275,6 +276,10 @@ export function accountRows(
       tx_count: transactions.length,
       new_count: transactions.filter((t) => t.status === "NEW").length,
       last_imported_at: str(state.lastImportedAt),
+      wallet_chain_id:
+        typeof wallet?.chainId === "number" ? wallet.chainId : null,
+      wallet_address: str(wallet?.address)?.toLowerCase() ?? null,
+      wallet_token_contract: str(wallet?.tokenContract)?.toLowerCase() ?? null,
       updated_at: at,
     },
     transactions,
@@ -394,6 +399,21 @@ export function contactState(state: Json): ContactState | null {
   return state as unknown as ContactState;
 }
 
+/**
+ * The addresses a contact pays from, in lower case, each once: what a
+ * wallet sync looks a sender up by. A contact stored before the field
+ * existed has none.
+ */
+function payingAddresses(held: readonly unknown[] | null | undefined): string[] {
+  const out: string[] = [];
+  for (const a of held ?? []) {
+    if (typeof a !== "string") continue;
+    const lower = a.trim().toLowerCase();
+    if (lower && !out.includes(lower)) out.push(lower);
+  }
+  return out;
+}
+
 /** The row for a contact from its global state; `at` is the operation's time. */
 export function contactRow(
   documentId: string,
@@ -419,6 +439,7 @@ export function contactRow(
       typeof state.paymentTermsDays === "number" ? state.paymentTermsDays : 30,
     default_category: state.defaultCategory ?? "UNCATEGORIZED",
     tags: JSON.stringify(tags),
+    paying_addresses: JSON.stringify(payingAddresses(state.payingAddresses)),
     search_text: haystack(state.name, state.email, state.address?.city, ...tags),
     updated_at: at,
   };

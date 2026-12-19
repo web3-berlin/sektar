@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import * as z from "zod";
 import type {
+  AddPayingAddressInput,
   AddPersonInput,
   AddTagInput,
   ArchiveContactInput,
@@ -11,6 +12,7 @@ import type {
   ContactState,
   ContactStatus,
   PostalAddress,
+  RemovePayingAddressInput,
   RemovePersonInput,
   RemoveTagInput,
   SetAddressInput,
@@ -57,6 +59,14 @@ export const TransactionCategorySchema = z.enum([
   "TRAVEL",
   "UNCATEGORIZED",
 ]);
+
+export function AddPayingAddressInputSchema(): z.ZodObject<
+  Properties<AddPayingAddressInput>
+> {
+  return z.object({
+    address: z.string(),
+  });
+}
 
 export function AddPersonInputSchema(): z.ZodObject<
   Properties<AddPersonInput>
@@ -114,6 +124,7 @@ export function ContactStateSchema(): z.ZodObject<Properties<ContactState>> {
     kind: ContactKindSchema,
     name: z.string().nullish(),
     notes: z.string().nullish(),
+    payingAddresses: z.array(z.string()).nullish(),
     paymentTermsDays: z.number(),
     people: z.array(z.lazy(() => ContactPersonSchema())),
     phone: z.string().nullish(),
@@ -132,6 +143,14 @@ export function PostalAddressSchema(): z.ZodObject<Properties<PostalAddress>> {
     country: z.string().nullish(),
     postalCode: z.string().nullish(),
     street: z.string().nullish(),
+  });
+}
+
+export function RemovePayingAddressInputSchema(): z.ZodObject<
+  Properties<RemovePayingAddressInput>
+> {
+  return z.object({
+    address: z.string(),
   });
 }
 

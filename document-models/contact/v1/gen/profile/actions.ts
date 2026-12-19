@@ -4,7 +4,9 @@
  */
 import type { Action } from "document-model";
 import type {
+  AddPayingAddressInput,
   AddTagInput,
+  RemovePayingAddressInput,
   RemoveTagInput,
   SetAddressInput,
   SetBankDetailsInput,
@@ -33,6 +35,14 @@ export type RemoveTagAction = Action & {
   type: "REMOVE_TAG";
   input: RemoveTagInput;
 };
+export type AddPayingAddressAction = Action & {
+  type: "ADD_PAYING_ADDRESS";
+  input: AddPayingAddressInput;
+};
+export type RemovePayingAddressAction = Action & {
+  type: "REMOVE_PAYING_ADDRESS";
+  input: RemovePayingAddressInput;
+};
 
 export type ContactProfileAction =
   | SetProfileAction
@@ -40,4 +50,6 @@ export type ContactProfileAction =
   | SetBankDetailsAction
   | SetPaymentTermsAction
   | AddTagAction
-  | RemoveTagAction;
+  | RemoveTagAction
+  | AddPayingAddressAction
+  | RemovePayingAddressAction;

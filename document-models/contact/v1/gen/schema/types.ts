@@ -62,6 +62,10 @@ export type Scalars = {
   Upload: { input: File; output: File };
 };
 
+export type AddPayingAddressInput = {
+  address: Scalars["String"]["input"];
+};
+
 export type AddPersonInput = {
   email?: InputMaybe<Scalars["String"]["input"]>;
   id: Scalars["OID"]["input"];
@@ -102,6 +106,8 @@ export type ContactState = {
   kind: ContactKind;
   name: Maybe<Scalars["String"]["output"]>;
   notes: Maybe<Scalars["String"]["output"]>;
+  /** Addresses this contact pays from, lower case; null on contacts made before */
+  payingAddresses: Maybe<Array<Scalars["String"]["output"]>>;
   paymentTermsDays: Scalars["Int"]["output"];
   people: Array<ContactPerson>;
   phone: Maybe<Scalars["String"]["output"]>;
@@ -119,6 +125,10 @@ export type PostalAddress = {
   country: Maybe<Scalars["String"]["output"]>;
   postalCode: Maybe<Scalars["String"]["output"]>;
   street: Maybe<Scalars["String"]["output"]>;
+};
+
+export type RemovePayingAddressInput = {
+  address: Scalars["String"]["input"];
 };
 
 export type RemovePersonInput = {

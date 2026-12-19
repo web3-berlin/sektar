@@ -589,6 +589,12 @@ export interface AccountListRow {
   lastImportedAt: string | null;
   /** When its latest transaction was booked; null without transactions. */
   lastBookedAt: string | null;
+  /** A WALLET account's chain; null for a bank account. */
+  walletChainId: number | null;
+  /** The address a WALLET account watches, in lower case; null for a bank account. */
+  walletAddress: string | null;
+  /** The token contract a WALLET account watches, in lower case; null for a bank account. */
+  walletTokenContract: string | null;
   updatedAt: string;
 }
 
@@ -608,6 +614,9 @@ export function toAccountRow(
     newCount: Number(r.new_count),
     lastImportedAt: r.last_imported_at,
     lastBookedAt: r.last_booked_at ?? null,
+    walletChainId: r.wallet_chain_id === null ? null : Number(r.wallet_chain_id),
+    walletAddress: r.wallet_address,
+    walletTokenContract: r.wallet_token_contract,
     updatedAt: r.updated_at,
   };
 }
@@ -1821,6 +1830,8 @@ export interface MatchCandidate {
   amount: number;
   /** How far `amount` is from the transaction's. */
   distance: number;
+  /** The invoice's counterparty contact; null for a claim or an invoice without one. */
+  contactId: string | null;
 }
 
 const MATCH_LIMIT = 8;
@@ -1840,7 +1851,13 @@ export async function loadMatchCandidates(
     restrict(
       db
         .selectFrom("invoice_index")
-        .select(["document_id", "number", "counterparty_name", "outstanding"])
+        .select([
+          "document_id",
+          "number",
+          "counterparty_name",
+          "counterparty_contact_id",
+          "outstanding",
+        ])
         .where("status", "=", "OPEN")
         .where("direction", "=", amount > 0 ? "OUTGOING" : "INCOMING")
         .orderBy((eb) => eb.fn("abs", [eb("outstanding", "-", size)]))
@@ -1868,6 +1885,7 @@ export async function loadMatchCandidates(
       label: `${i.number ?? "Draft"} · ${i.counterparty_name ?? ""}`,
       amount: Number(i.outstanding),
       distance: Math.abs(Number(i.outstanding) - size),
+      contactId: i.counterparty_contact_id,
     })),
     ...claims.map((c) => ({
       kind: "EXPENSE",
@@ -1875,9 +1893,142 @@ export async function loadMatchCandidates(
       label: `${c.title ?? "Claim"} · ${c.submitter_name ?? ""}`,
       amount: Number(c.reimbursable),
       distance: Math.abs(Number(c.reimbursable) - size),
+      contactId: null,
     })),
   ];
   return found.sort((a, b) => a.distance - b.distance).slice(0, MATCH_LIMIT);
+}
+
+/* ------------------------------------------------------- wallet payments */
+
+/** What a wallet sync matches its incoming transfers against. */
+export interface WalletMatchFacts {
+  /** ACTIVE contacts paying from any of the addresses asked for (lower case). */
+  contacts: { id: string; payingAddresses: string[] }[];
+  /** OPEN sales invoices (no credit notes) in the currency asked for, of those contacts and the linked ones. */
+  invoices: {
+    id: string;
+    number: string | null;
+    contactId: string | null;
+    currency: string;
+    gross: number;
+    outstanding: number;
+    /** When it was issued: money that came before it paid something else. */
+    issuedAt: string | null;
+  }[];
+  /**
+   * The books' own wallets: every WALLET account's address, in lower case.
+   * Money between them is your own, never a client's payment.
+   */
+  ownAddresses: string[];
+}
+
+const ADDRESS = /^0x[0-9a-f]{40}$/;
+
+/**
+ * Who pays from these addresses, and the open sales invoices in `currency`
+ * of those contacts and of `contactIds` (a wallet's linked clients), and the
+ * books' own wallet addresses: all a wallet sync needs to decide whether
+ * exactly one invoice fits a transfer. Only addresses are compared, in lower
+ * case, as the contact and account rows keep them.
+ */
+export async function loadWalletMatch(
+  db: FinanceQueryBuilder,
+  args: { addresses: string[]; contactIds: string[]; currency: string },
+  restrict: QueryRestriction = NO_RESTRICTION,
+): Promise<WalletMatchFacts> {
+  const addresses = [
+    ...new Set(args.addresses.map((a) => a.trim().toLowerCase())),
+  ].filter((a) => ADDRESS.test(a));
+  const found =
+    addresses.length === 0
+      ? []
+      : await restrict(
+          db
+            .selectFrom("contact_index")
+            .select(["document_id", "paying_addresses"])
+            .where("status", "=", "ACTIVE")
+            // hex only, so no LIKE wildcard to escape; parsed and checked below
+            .where((eb) =>
+              eb.or(
+                addresses.map((a) => eb("paying_addresses", "like", `%"${a}"%`)),
+              ),
+            )
+            .orderBy("document_id", "asc"),
+          "document_id",
+        ).execute();
+  const contacts = found
+    .map((r) => ({
+      id: r.document_id,
+      payingAddresses: parseStrings(r.paying_addresses),
+    }))
+    .filter((c) => c.payingAddresses.some((a) => addresses.includes(a)));
+  const contactIds = [
+    ...new Set([
+      ...args.contactIds.map((id) => id.trim()).filter(Boolean),
+      ...contacts.map((c) => c.id),
+    ]),
+  ];
+  const currency = args.currency.trim().toUpperCase();
+  const invoices =
+    contactIds.length === 0 || !currency
+      ? []
+      : await restrict(
+          db
+            .selectFrom("invoice_index")
+            .select([
+              "document_id",
+              "number",
+              "counterparty_contact_id",
+              "currency",
+              "gross",
+              "outstanding",
+              "issued_at",
+            ])
+            .where("status", "=", "OPEN")
+            .where("direction", "=", "OUTGOING")
+            // a credit note is money owed to the client, never a payment's
+            .where("kind", "=", "INVOICE")
+            .where("currency", "=", currency)
+            .where("counterparty_contact_id", "in", contactIds)
+            .orderBy("document_id", "asc"),
+          "document_id",
+        ).execute();
+  const own = await restrict(
+    db
+      .selectFrom("account_index")
+      .select("wallet_address")
+      .where("wallet_address", "is not", null)
+      .orderBy("document_id", "asc"),
+    "document_id",
+  ).execute();
+  return {
+    contacts,
+    ownAddresses: [
+      ...new Set(own.map((r) => (r.wallet_address ?? "").trim().toLowerCase())),
+    ].filter((a) => ADDRESS.test(a)),
+    invoices: invoices.map((i) => ({
+      id: i.document_id,
+      number: i.number,
+      contactId: i.counterparty_contact_id,
+      currency: i.currency,
+      gross: Number(i.gross),
+      outstanding: Number(i.outstanding),
+      issuedAt: i.issued_at,
+    })),
+  };
+}
+
+/** A JSON array's strings; nothing for anything else. */
+function parseStrings(json: string | null | undefined): string[] {
+  try {
+    const parsed = JSON.parse(json ?? "[]") as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is string => typeof v === "string")
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 /* ------------------------------------------------------------------ counts */

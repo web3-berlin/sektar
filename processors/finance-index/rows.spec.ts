@@ -275,6 +275,9 @@ const tx = (id: string, over: Partial<Transaction> = {}): Transaction => ({
   counterparty: "Shop",
   description: null,
   importBatch: "b1",
+  token: null,
+  blockNumber: null,
+  transferIndex: null,
   matchedDocumentId: null,
   matchedKind: null,
   reference: null,
@@ -289,6 +292,7 @@ const account = (transactions: Transaction[], over: Partial<BankAccountState> = 
   kind: "CURRENT",
   lastImportedAt: "2026-10-02T00:00:00.000Z",
   bankBalance: null,
+  wallet: null,
   name: "Main",
   openingBalance: 1000,
   transactions,
@@ -335,6 +339,28 @@ describe("an account's rows", () => {
     const { account: row, transactions } = accountRows("acc-1", state, AT);
     expect(row).toMatchObject({ balance: 1000 - 40, tx_count: 2, new_count: 1 });
     expect(transactions.find((t) => t.id === "p1")?.status).toBe("PENDING");
+  });
+
+  it("keeps the wallet a WALLET account watches, in lower case", () => {
+    const wallet = {
+      chainId: 1,
+      address: "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+      token: "USDC",
+      tokenContract: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      contactIds: [],
+    };
+    const { account: row } = accountRows("acc-w", account([], { kind: "WALLET", currency: "USD", wallet }), AT);
+    expect(row).toMatchObject({
+      kind: "WALLET",
+      wallet_chain_id: 1,
+      wallet_address: "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed",
+      wallet_token_contract: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    });
+    expect(accountRows("acc-1", account([]), AT).account).toMatchObject({
+      wallet_chain_id: null,
+      wallet_address: null,
+      wallet_token_contract: null,
+    });
   });
 
   it("is not built from a state that is no account", () => {
@@ -676,6 +702,17 @@ describe("a contact's row", () => {
   it("is not built from a state that is no contact", () => {
     expect(contactState({ tags: [] })).toBeNull();
     expect(contactState({ ...contactUtils.createDocument().state.global })).not.toBeNull();
+  });
+
+  it("keeps paying addresses for the lookup", () => {
+    const state: ContactState = {
+      ...contactUtils.createDocument().state.global,
+      payingAddresses: ["0xABCDEF0000000000000000000000000000000001"],
+    };
+    expect(contactRow("c-1", state, AT).paying_addresses).toBe('["0xabcdef0000000000000000000000000000000001"]');
+    // a contact stored before paying addresses existed has none
+    const { payingAddresses: _, ...before } = contactUtils.createDocument().state.global;
+    expect(contactRow("c-2", before as ContactState, AT).paying_addresses).toBe("[]");
   });
 });
 

@@ -82,6 +82,9 @@ export async function up(db: Kysely<DB>): Promise<void> {
     .addColumn("tx_count", "integer", (c) => c.notNull().defaultTo(0))
     .addColumn("new_count", "integer", (c) => c.notNull().defaultTo(0))
     .addColumn("last_imported_at", stamp)
+    .addColumn("wallet_chain_id", "integer")
+    .addColumn("wallet_address", "varchar(64)")
+    .addColumn("wallet_token_contract", "varchar(64)")
     .addColumn("updated_at", stamp, (c) => c.notNull())
     .ifNotExists()
     .execute();
@@ -218,6 +221,7 @@ export async function up(db: Kysely<DB>): Promise<void> {
     .addColumn("payment_terms_days", "integer", (c) => c.notNull().defaultTo(0))
     .addColumn("default_category", "varchar(32)", (c) => c.notNull())
     .addColumn("tags", "text", (c) => c.notNull().defaultTo("[]"))
+    .addColumn("paying_addresses", "text", (c) => c.notNull().defaultTo("[]"))
     .addColumn("search_text", "text", (c) => c.notNull().defaultTo(""))
     .addColumn("updated_at", stamp, (c) => c.notNull())
     .ifNotExists()
@@ -246,6 +250,34 @@ export async function up(db: Kysely<DB>): Promise<void> {
   for (const column of ["book_gross", "book_outstanding", "book_rate_known"]) {
     if (!have.has(column)) continue;
     await db.schema.alterTable("invoice_index").dropColumn(column).execute();
+  }
+  // A contact table made before paying addresses: its rows have none until
+  // their contacts next change (or a replay).
+  const contactColumns = new Set(
+    tables
+      .filter((t) => t.name === "contact_index" && (!schema || t.schema === schema))
+      .flatMap((t) => t.columns.map((c) => c.name)),
+  );
+  if (!contactColumns.has("paying_addresses")) {
+    await db.schema
+      .alterTable("contact_index")
+      .addColumn("paying_addresses", "text", (c) => c.notNull().defaultTo("[]"))
+      .execute();
+  }
+  // An account table made before wallet accounts: its rows watch no wallet
+  // until their accounts next change (or a replay).
+  const accountColumns = new Set(
+    tables
+      .filter((t) => t.name === "account_index" && (!schema || t.schema === schema))
+      .flatMap((t) => t.columns.map((c) => c.name)),
+  );
+  for (const [column, type] of [
+    ["wallet_chain_id", "integer"],
+    ["wallet_address", "varchar(64)"],
+    ["wallet_token_contract", "varchar(64)"],
+  ] as const) {
+    if (accountColumns.has(column)) continue;
+    await db.schema.alterTable("account_index").addColumn(column, type).execute();
   }
 
   await db.schema

@@ -13,7 +13,9 @@ import type {
   TransactionCategory,
   TransactionStatus,
 } from "document-models/bank-account";
+import { useState } from "react";
 import {
+  addPayingAddress,
   categorizeTransaction,
   excludeTransaction,
   matchTransaction,
@@ -34,6 +36,13 @@ import {
   TX_STATUS,
 } from "../kit/format.js";
 import { Badge, Button, Dl, Field, Icon, Select } from "../kit/ui.js";
+import {
+  etherscanTxUrl,
+  paymentMethodFor,
+  rememberedSenderNote,
+  senderToRemember,
+  walletCounterparty,
+} from "../kit/wallet.js";
 
 /** What the detail shows of a transaction: an index row or the document's own. */
 export interface TransactionView {
@@ -42,6 +51,8 @@ export interface TransactionView {
   counterparty: string;
   description?: string | null;
   reference?: string | null;
+  /** The stablecoin of a wallet transaction (the account document has it). */
+  token?: string | null;
   category: TransactionCategory;
   status: TransactionStatus;
   amount: number;
@@ -115,6 +126,13 @@ export function TransactionDetail({
   const currency = account.currency;
   const contacts = useContactOptions();
   const contact = contacts.find((c) => c.id === tx.contactId);
+  const wallet = account.kind === "WALLET";
+  // The sender a match by hand remembered on the client: said, not silent
+  const [remembered, setRemembered] = useState<{
+    txId: string;
+    address: string;
+    contactId: string;
+  } | null>(null);
   const indexed = useTransactionDetail(
     matchedLabel === undefined && tx.matchedDocumentId ? tx.id : null,
   );
@@ -182,11 +200,17 @@ export function TransactionDetail({
       <Dl
         rows={[
           { label: pending ? "Date" : "Booked", value: fmtDate(tx.bookedAt) },
-          { label: "Counterparty", value: tx.counterparty },
+          {
+            label: "Counterparty",
+            value: wallet
+              ? walletCounterparty(tx.counterparty, contact?.name)
+              : tx.counterparty,
+          },
           { label: "Description", value: tx.description ?? "—" },
           { label: "Account", value: account.name ?? "—" },
+          ...(wallet && tx.token ? [{ label: "Token", value: tx.token }] : []),
           {
-            label: "Bank reference",
+            label: wallet ? "Transaction" : "Bank reference",
             value: (
               <span className="sk-font-mono sk-small">
                 {tx.reference ?? "—"}
@@ -195,6 +219,17 @@ export function TransactionDetail({
           },
         ]}
       />
+
+      {wallet && tx.reference && (
+        <a
+          className="sk-small"
+          href={etherscanTxUrl(tx.reference)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          View on Etherscan
+        </a>
+      )}
 
       {!pending && tx.status !== "EXCLUDED" && (
         <div className="sk-grid sk-grid--2">
@@ -274,6 +309,15 @@ export function TransactionDetail({
         </div>
       )}
 
+      {remembered?.txId === tx.id && (
+        <div className="sk-caption">
+          {rememberedSenderNote(
+            remembered.address,
+            contacts.find((c) => c.id === remembered.contactId)?.name,
+          )}
+        </div>
+      )}
+
       {matchable && (
         <section className="sk-stack sk-stack--2">
           <div className="sk-eyebrow">Match to</div>
@@ -303,14 +347,20 @@ export function TransactionDetail({
                           await recordPayment(
                             c.id,
                             Math.min(Math.abs(tx.amount), c.amount),
-                            account.kind === "CREDIT_CARD"
-                              ? "CARD"
-                              : "BANK_TRANSFER",
+                            paymentMethodFor(account.kind),
                             { paidAt: tx.bookedAt, transactionId: tx.id },
                           );
                         }
                         const kind = candidateKind(c.kind);
                         await matchTransaction(accountId, tx.id, c.id, kind);
+                        const sender = senderToRemember(tx, account.kind, c);
+                        if (sender) {
+                          await addPayingAddress(
+                            sender.contactId,
+                            sender.address,
+                          );
+                          setRemembered({ txId: tx.id, ...sender });
+                        }
                         changed({
                           status: "MATCHED",
                           matchedDocumentId: c.id,

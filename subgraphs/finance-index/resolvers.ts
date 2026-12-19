@@ -41,6 +41,7 @@ import {
   loadPairs,
   loadSettings,
   loadTransaction,
+  loadWalletMatch,
   nextNumberFrom,
   searchWords,
   spendSince,
@@ -82,6 +83,7 @@ import {
   type TransactionCounts,
   type TransactionDetailRow,
   type TransactionPageResult,
+  type WalletMatchFacts,
 } from "processors/finance-index";
 
 type Db = FinanceIndex["query"];
@@ -490,6 +492,40 @@ function matchCandidates({
   );
 }
 
+async function walletMatch({
+  db,
+  args,
+  restrict,
+}: IndexQuery<
+  Db,
+  {
+    driveId: string;
+    addresses: string[];
+    contactIds: string[];
+    currency: string;
+  }
+>): Promise<WalletMatchFacts> {
+  // Refused, not cut short: a sender left out could make a payment look
+  // like the only one for an invoice.
+  if (
+    args.addresses.length > FINANCE_PAGE_MAX ||
+    args.contactIds.length > FINANCE_PAGE_MAX
+  ) {
+    throw new Error(
+      `A wallet lookup takes at most ${String(FINANCE_PAGE_MAX)} addresses and ${String(FINANCE_PAGE_MAX)} contacts; ask in parts.`,
+    );
+  }
+  return loadWalletMatch(
+    db,
+    {
+      addresses: args.addresses,
+      contactIds: args.contactIds,
+      currency: args.currency,
+    },
+    (q, column) => restrict(q, column),
+  );
+}
+
 function counts({
   db,
   restrict,
@@ -525,6 +561,7 @@ export const queries = {
   "FinanceIndexQueries.contactNames": contactNames,
   "FinanceIndexQueries.transaction": transaction,
   "FinanceIndexQueries.matchCandidates": matchCandidates,
+  "FinanceIndexQueries.walletMatch": walletMatch,
   "FinanceIndexQueries.counts": counts,
   "FinanceIndexQueries.settings": settings,
   "FinanceIndexQueries.pairs": pairs,

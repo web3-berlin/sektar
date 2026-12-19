@@ -15,10 +15,13 @@ import type {
   RecordBankBalanceInput,
   RemovePendingTransactionsInput,
   SetAccountDetailsInput,
+  SetWalletContactsInput,
+  SetWalletInput,
   Transaction,
   TransactionCategory,
   TransactionStatus,
   UnmatchTransactionInput,
+  WalletDetails,
 } from "./types.js";
 
 type Properties<T> = Required<{
@@ -34,7 +37,12 @@ export const definedNonNullAnySchema = z
   .any()
   .refine((v) => isDefinedNonNullAny(v));
 
-export const AccountKindSchema = z.enum(["CREDIT_CARD", "CURRENT", "SAVINGS"]);
+export const AccountKindSchema = z.enum([
+  "CREDIT_CARD",
+  "CURRENT",
+  "SAVINGS",
+  "WALLET",
+]);
 
 export const MatchKindSchema = z.enum(["EXPENSE", "INVOICE"]);
 
@@ -75,6 +83,7 @@ export function BankAccountStateSchema(): z.ZodObject<
     name: z.string().nullish(),
     openingBalance: z.number(),
     transactions: z.array(z.lazy(() => TransactionSchema())),
+    wallet: z.lazy(() => WalletDetailsSchema().nullish()),
   });
 }
 
@@ -129,12 +138,16 @@ export function ImportedTransactionInputSchema(): z.ZodObject<
 > {
   return z.object({
     amount: z.number(),
+    blockNumber: z.number().nullish(),
     bookedAt: z.iso.datetime(),
+    contactId: z.string().nullish(),
     counterparty: z.string(),
     description: z.string().nullish(),
     id: z.string(),
     pending: z.boolean().nullish(),
     reference: z.string().nullish(),
+    token: z.string().nullish(),
+    transferIndex: z.number().nullish(),
   });
 }
 
@@ -180,10 +193,30 @@ export function SetAccountDetailsInputSchema(): z.ZodObject<
   });
 }
 
+export function SetWalletContactsInputSchema(): z.ZodObject<
+  Properties<SetWalletContactsInput>
+> {
+  return z.object({
+    contactIds: z.array(z.string()),
+  });
+}
+
+export function SetWalletInputSchema(): z.ZodObject<
+  Properties<SetWalletInput>
+> {
+  return z.object({
+    address: z.string(),
+    chainId: z.number(),
+    token: z.string(),
+    tokenContract: z.string(),
+  });
+}
+
 export function TransactionSchema(): z.ZodObject<Properties<Transaction>> {
   return z.object({
     __typename: z.literal("Transaction").optional(),
     amount: z.number(),
+    blockNumber: z.number().nullish(),
     bookedAt: z.iso.datetime(),
     category: TransactionCategorySchema,
     contactId: z.string().nullish(),
@@ -195,6 +228,8 @@ export function TransactionSchema(): z.ZodObject<Properties<Transaction>> {
     matchedKind: MatchKindSchema.nullish(),
     reference: z.string().nullish(),
     status: TransactionStatusSchema,
+    token: z.string().nullish(),
+    transferIndex: z.number().nullish(),
   });
 }
 
@@ -203,5 +238,16 @@ export function UnmatchTransactionInputSchema(): z.ZodObject<
 > {
   return z.object({
     id: z.string(),
+  });
+}
+
+export function WalletDetailsSchema(): z.ZodObject<Properties<WalletDetails>> {
+  return z.object({
+    __typename: z.literal("WalletDetails").optional(),
+    address: z.string(),
+    chainId: z.number(),
+    contactIds: z.array(z.string()),
+    token: z.string(),
+    tokenContract: z.string(),
   });
 }

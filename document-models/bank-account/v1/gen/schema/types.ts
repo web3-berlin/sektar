@@ -62,7 +62,7 @@ export type Scalars = {
   Upload: { input: File; output: File };
 };
 
-export type AccountKind = "CREDIT_CARD" | "CURRENT" | "SAVINGS";
+export type AccountKind = "CREDIT_CARD" | "CURRENT" | "SAVINGS" | "WALLET";
 
 export type BankAccountState = {
   /** The balance the bank last reported for the account; null until it has */
@@ -75,6 +75,8 @@ export type BankAccountState = {
   name: Maybe<Scalars["String"]["output"]>;
   openingBalance: Scalars["Float"]["output"];
   transactions: Array<Transaction>;
+  /** The watched address and token of a WALLET account; null for a bank account */
+  wallet: Maybe<WalletDetails>;
 };
 
 /** A balance as the bank reported it */
@@ -111,13 +113,20 @@ export type ImportTransactionsInput = {
 
 export type ImportedTransactionInput = {
   amount: Scalars["Float"]["input"];
+  blockNumber?: InputMaybe<Scalars["Int"]["input"]>;
   bookedAt: Scalars["DateTime"]["input"];
+  /** The contact the transaction is from or to, when known */
+  contactId?: InputMaybe<Scalars["String"]["input"]>;
   counterparty: Scalars["String"]["input"];
   description?: InputMaybe<Scalars["String"]["input"]>;
   id: Scalars["OID"]["input"];
   /** True: the bank has not booked it yet (status PENDING) */
   pending?: InputMaybe<Scalars["Boolean"]["input"]>;
   reference?: InputMaybe<Scalars["String"]["input"]>;
+  /** The stablecoin moved; null for a bank transaction */
+  token?: InputMaybe<Scalars["String"]["input"]>;
+  /** Which of the transaction's transfers of this token for this wallet; with reference (the hash) it keys the row */
+  transferIndex?: InputMaybe<Scalars["Int"]["input"]>;
 };
 
 export type MatchKind = "EXPENSE" | "INVOICE";
@@ -152,8 +161,20 @@ export type SetAccountDetailsInput = {
   openingBalance?: InputMaybe<Scalars["Float"]["input"]>;
 };
 
+export type SetWalletContactsInput = {
+  contactIds: Array<Scalars["String"]["input"]>;
+};
+
+export type SetWalletInput = {
+  address: Scalars["String"]["input"];
+  chainId: Scalars["Int"]["input"];
+  token: Scalars["String"]["input"];
+  tokenContract: Scalars["String"]["input"];
+};
+
 export type Transaction = {
   amount: Scalars["Float"]["output"];
+  blockNumber: Maybe<Scalars["Int"]["output"]>;
   bookedAt: Scalars["DateTime"]["output"];
   category: TransactionCategory;
   contactId: Maybe<Scalars["String"]["output"]>;
@@ -165,6 +186,10 @@ export type Transaction = {
   matchedKind: Maybe<MatchKind>;
   reference: Maybe<Scalars["String"]["output"]>;
   status: TransactionStatus;
+  /** The stablecoin moved; null for a bank transaction */
+  token: Maybe<Scalars["String"]["output"]>;
+  /** Which of the transaction's transfers of this token for this wallet; with reference (the hash) it keys the row */
+  transferIndex: Maybe<Scalars["Int"]["output"]>;
 };
 
 export type TransactionCategory =
@@ -191,4 +216,15 @@ export type TransactionStatus =
 
 export type UnmatchTransactionInput = {
   id: Scalars["OID"]["input"];
+};
+
+export type WalletDetails = {
+  /** As entered, EIP-55 */
+  address: Scalars["String"]["output"];
+  chainId: Scalars["Int"]["output"];
+  /** Contacts this wallet receives from */
+  contactIds: Array<Scalars["String"]["output"]>;
+  /** e.g. USDC */
+  token: Scalars["String"]["output"];
+  tokenContract: Scalars["String"]["output"];
 };

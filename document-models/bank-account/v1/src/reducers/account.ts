@@ -3,8 +3,13 @@ import {
   BalanceCurrencyMismatchError,
   CurrencyLockedError,
   InvalidAccountCurrencyError,
+  InvalidWalletAddressError,
+  NotAWalletError,
   StaleBalanceError,
+  WalletLockedError,
 } from "../../gen/account/error.js";
+
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 export const bankAccountAccountOperations: BankAccountAccountOperations = {
   setAccountDetailsOperation(state, action) {
@@ -62,5 +67,39 @@ export const bankAccountAccountOperations: BankAccountAccountOperations = {
       readAt: action.input.readAt,
       kind: action.input.kind || null,
     };
+  },
+  setWalletOperation(state, action) {
+    const i = action.input;
+    if (!ADDRESS.test(i.address))
+      throw new InvalidWalletAddressError(
+        `"${i.address}" is not an Ethereum address`,
+      );
+    if (!ADDRESS.test(i.tokenContract))
+      throw new InvalidWalletAddressError(
+        `"${i.tokenContract}" is not a token contract address`,
+      );
+    const wallet = state.wallet;
+    if (
+      state.transactions.length > 0 &&
+      (!wallet ||
+        wallet.chainId !== i.chainId ||
+        wallet.address.toLowerCase() !== i.address.toLowerCase() ||
+        wallet.tokenContract.toLowerCase() !== i.tokenContract.toLowerCase())
+    )
+      throw new WalletLockedError(
+        "The chain, address and token cannot change once transactions exist",
+      );
+    state.kind = "WALLET";
+    state.wallet = {
+      chainId: i.chainId,
+      address: i.address,
+      token: i.token,
+      tokenContract: i.tokenContract,
+      contactIds: wallet?.contactIds ?? [],
+    };
+  },
+  setWalletContactsOperation(state, action) {
+    if (!state.wallet) throw new NotAWalletError("The account is not a wallet");
+    state.wallet.contactIds = [...new Set(action.input.contactIds)];
   },
 };

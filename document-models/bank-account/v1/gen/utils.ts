@@ -34,6 +34,7 @@ export const initialGlobalState: BankAccountGlobalState = {
   transactions: [],
   lastImportedAt: null,
   bankBalance: null,
+  wallet: null,
 };
 export const initialLocalState: BankAccountLocalState = {};
 

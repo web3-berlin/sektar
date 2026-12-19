@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   accessOptions,
   cardView,
+  copyFor,
   historyView,
   liveLine,
   hasBuiltAnything,
@@ -19,6 +20,7 @@ import {
   importRange,
   intervalLabel,
   kindInfo,
+  providerInfo,
   providersFor,
   rangeLabel,
   type CreateChoices,
@@ -147,6 +149,73 @@ describe("access", () => {
   });
 });
 
+describe("copy per provider", () => {
+  it("checks a crypto wallet every hour, a bank still every 8 hours", () => {
+    expect(defaultChoices("TRANSACTIONS", "etherscan", NOW).every).toEqual({
+      value: 1,
+      unit: "HOURS",
+    });
+    expect(defaultChoices("TRANSACTIONS", "distyra", NOW).every).toEqual({
+      value: 8,
+      unit: "HOURS",
+    });
+    const wallet = copyFor("TRANSACTIONS", "etherscan");
+    expect(wallet).toMatchObject({
+      sourceLabel: "Tokens",
+      sourceMeta: "The stablecoins you pick, each onto an account in Sektar",
+      liveMeta: "New transfers",
+      thing: "your wallet",
+      sliceSeconds: 0,
+    });
+    expect(wallet.intervals?.map((i) => [i.value, i.unit, i.label])).toEqual([
+      [15, "MINUTES", "15 minutes"],
+      [1, "HOURS", "hour"],
+      [6, "HOURS", "6 hours"],
+      [1, "DAYS", "day"],
+    ]);
+    // Another provider of the kind keeps the kind's copy
+    expect(copyFor("TRANSACTIONS", "distyra").sourceLabel).toBe("Accounts");
+  });
+
+  it("offers a crypto wallet among bank transactions, watch only, with all four tokens", () => {
+    expect(providersFor("TRANSACTIONS").map((p) => p.id)).toEqual([
+      "distyra",
+      "etherscan",
+    ]);
+    expect(providerInfo("etherscan")).toMatchObject({
+      label: "Crypto wallet",
+      lead: "Stablecoins on Ethereum",
+      badge: "Every hour",
+      mark: "",
+      icon: "wallet",
+      available: true,
+    });
+    expect(defaultName("TRANSACTIONS", "etherscan")).toBe("Crypto wallet");
+    expect(accessOptions("etherscan")).toEqual([
+      {
+        access: "READ",
+        label: "Watch only",
+        can: [
+          "See USDC, USDT, DAI and EURC transfers in and out of the address",
+        ],
+        cannot: ["Move funds or sign anything: Sektar never has your keys"],
+        permission: "Etherscan: public chain data, with your API key",
+      },
+    ]);
+    const choices = defaultChoices("TRANSACTIONS", "etherscan", NOW);
+    expect(choices.access).toBe("READ");
+    expect(choices.wallet).toEqual({
+      address: "",
+      tokens: ["USDC", "USDT", "DAI", "EURC"],
+      contactIds: [],
+    });
+    // Nothing of a wallet in another provider's choices
+    expect(
+      defaultChoices("TRANSACTIONS", "distyra", NOW).wallet,
+    ).toBeUndefined();
+  });
+});
+
 describe("removal", () => {
   it("removes right away what never built anything", () => {
     const plan = removalPlan(created().state.global);
@@ -162,7 +231,7 @@ describe("removal", () => {
     expect(plan.immediate).toBe(false);
     expect(plan.steps.join(" ")).toContain("signs out of Google");
     const backfillOnly = structuredClone(created().state.global);
-    backfillOnly.intent.backfill.items[0]!.documentId = "osq";
+    backfillOnly.intent.backfill.items[0].documentId = "osq";
     expect(hasBuiltAnything(backfillOnly)).toBe(true);
   });
 

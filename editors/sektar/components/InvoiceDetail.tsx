@@ -2,6 +2,7 @@
 // boards: who, how much, where it stands, and the invoice as the customer
 // reads it. Editing happens in the invoice editor, one click away.
 import { makeNodeSlug, openTarget } from "@powerhousedao/reactor-browser";
+import { useTranslation } from "react-i18next";
 import { computeTotals, type InvoiceDocument, type InvoiceState } from "document-models/invoice";
 import { SEKTAR_DRIVE_SLUG } from "../kit/data.js";
 import type { InvoiceRow } from "../kit/finance-index.js";
@@ -18,12 +19,13 @@ const isCurrent = (state: unknown): state is InvoiceState =>
   typeof state === "object" && state !== null && "buyer" in state;
 
 export function InvoiceStatusBadge({ doc }: { doc: InvoiceDocument }) {
+  const { t } = useTranslation("invoice");
   const s = doc.state.global;
-  if (!isCurrent(s)) return <Badge tone="outline">Older format</Badge>;
+  if (!isCurrent(s)) return <Badge tone="outline">{t("detail.olderFormat")}</Badge>;
   if (isOverdue(s))
     return (
       <Badge tone="danger" dot>
-        Overdue
+        {t("status.overdue")}
       </Badge>
     );
   const { label, tone } = INVOICE_STATUS[s.status];
@@ -36,10 +38,11 @@ export function InvoiceStatusBadge({ doc }: { doc: InvoiceDocument }) {
 
 /** Where an invoice stands, from its index row: as `InvoiceStatusBadge` says it from the document. */
 export function InvoiceRowStatusBadge({ row }: { row: InvoiceRow }) {
+  const { t } = useTranslation("invoice");
   if (row.overdue)
     return (
       <Badge tone="danger" dot>
-        Overdue
+        {t("status.overdue")}
       </Badge>
     );
   const known = row.status in INVOICE_STATUS ? INVOICE_STATUS[row.status as keyof typeof INVOICE_STATUS] : null;
@@ -52,6 +55,7 @@ export function InvoiceRowStatusBadge({ row }: { row: InvoiceRow }) {
 }
 
 export function InvoiceDetail({ doc }: { doc: InvoiceDocument }) {
+  const { t: tr } = useTranslation("invoice");
   const location = useDocumentLocation(doc.header.id, SEKTAR_DRIVE_SLUG);
   const open = () =>
     location &&
@@ -65,14 +69,14 @@ export function InvoiceDetail({ doc }: { doc: InvoiceDocument }) {
     return (
       <EmptyState
         icon="invoice"
-        title="This invoice uses the older format"
+        title={tr("detail.upgradeTitle")}
         action={
           <Button variant="primary" disabled={!location} onClick={open}>
-            Open it to upgrade
+            {tr("detail.openToUpgrade")}
           </Button>
         }
       >
-        The invoice editor upgrades it in one click.
+        {tr("detail.upgradeText")}
       </EmptyState>
     );
   const t = computeTotals(s);
@@ -83,23 +87,23 @@ export function InvoiceDetail({ doc }: { doc: InvoiceDocument }) {
     <div className="sk-stack sk-stack--6">
       <DetailHeader
         media={<Avatar name={other.name} size="lg" variant={s.direction === "OUTGOING" ? "sage" : "forest"} />}
-        name={s.number ?? (s.kind === "CREDIT_NOTE" ? "Draft credit note" : "Draft invoice")}
+        name={s.number ?? (s.kind === "CREDIT_NOTE" ? tr("hero.draftCredit") : tr("hero.draftInvoice"))}
         sub={
           <>
-            <b>{money(t.gross + t.rounding, s.currency)}</b> · {other.name ?? "No counterparty yet"}
+            <b>{money(t.gross + t.rounding, s.currency)}</b> · {other.name ?? tr("detail.noCounterparty")}
           </>
         }
         tags={
           <>
-            {s.kind === "CREDIT_NOTE" && <Badge tone="forest">Credit note</Badge>}
+            {s.kind === "CREDIT_NOTE" && <Badge tone="forest">{tr("workspace.creditNote")}</Badge>}
             <InvoiceStatusBadge doc={doc} />
-            {errors > 0 && s.direction === "OUTGOING" && <Badge tone="warning">{errors} to fix for {rules === "zugferd" ? "e-invoice" : "Peppol"}</Badge>}
+            {errors > 0 && s.direction === "OUTGOING" && <Badge tone="warning">{tr(rules === "zugferd" ? "toFix.einvoice" : "toFix.peppol", { count: errors })}</Badge>}
           </>
         }
         actions={
           <>
             <Button variant="primary" icon="arrow-up-right" disabled={!location} onClick={open}>
-              Open the invoice
+              {tr("detail.openInvoice")}
             </Button>
             {s.direction === "OUTGOING" && <SendActions doc={doc} />}
           </>
@@ -107,15 +111,15 @@ export function InvoiceDetail({ doc }: { doc: InvoiceDocument }) {
       />
       <MetaStrip
         items={[
-          { label: "Issued", value: fmtDate(s.issuedAt), icon: "calendar" },
+          { label: tr("hero.issued"), value: fmtDate(s.issuedAt), icon: "calendar" },
           {
-            label: "Due",
+            label: tr("hero.due"),
             value: s.dueAt ? `${fmtDate(s.dueAt)}${s.status === "OPEN" ? ` · ${relativeDays(s.dueAt)}` : ""}` : "—",
             icon: "bell",
           },
-          { label: "Paid", value: money(t.paid, s.currency) },
+          { label: tr("hero.paid"), value: money(t.paid, s.currency) },
           {
-            label: "Documents",
+            label: tr("detail.documents"),
             value: String(s.attachments.length + s.lines.reduce((n, l) => n + l.attachments.length, 0)),
           },
         ]}

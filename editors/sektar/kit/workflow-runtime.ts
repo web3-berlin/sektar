@@ -80,7 +80,7 @@ async function gql<T>(
     data?: T;
     errors?: { message: string }[];
   };
-  if (body.errors?.length) throw new Error(body.errors[0]!.message);
+  if (body.errors?.length) throw new Error(body.errors[0].message);
   if (!body.data)
     throw new Error(`The switchboard answered ${response.status}`);
   return body.data;
@@ -428,6 +428,59 @@ export async function runtimeConnections(
     {},
   );
   return data.workflowRuntime.connections;
+}
+
+/**
+ * Keeps a secret (an API key) in the runtime's secret store, owned by a
+ * connection document, which then holds only the returned reference. The
+ * value travels in the request body and goes nowhere else.
+ */
+export async function createSecret(
+  url: string,
+  documentId: string,
+  value: string,
+  label: string,
+): Promise<{ ref: string }> {
+  const data = await gql<{
+    workflowRuntime: { createSecret: { ref: string } };
+  }>(
+    url,
+    `mutation CreateSecret($value: String!, $label: String, $documentId: String!) {
+      workflowRuntime { createSecret(value: $value, label: $label, documentId: $documentId) { ref } }
+    }`,
+    { value, label, documentId },
+  );
+  return { ref: data.workflowRuntime.createSecret.ref };
+}
+
+/**
+ * Checks a connection the way the runtime does before using it (for a key,
+ * the piece's own check against the service), and records the outcome on it.
+ */
+export async function checkConnection(
+  url: string,
+  connectionId: string,
+): Promise<{
+  ok: boolean;
+  detail: string | null;
+  accountLabel: string | null;
+}> {
+  const data = await gql<{
+    workflowRuntime: {
+      checkConnection: {
+        ok: boolean;
+        detail: string | null;
+        accountLabel: string | null;
+      };
+    };
+  }>(
+    url,
+    `mutation CheckConnection($connectionId: String!) {
+      workflowRuntime { checkConnection(connectionId: $connectionId) { ok detail accountLabel } }
+    }`,
+    { connectionId },
+  );
+  return data.workflowRuntime.checkConnection;
 }
 
 export type BlockRef = {

@@ -98,6 +98,12 @@ export const FinanceIndexSubgraph = defineIndexSubgraph({
         rows: "derived",
         column: "document_id",
       },
+      // Contacts and invoices, each narrowed by the handler on its own
+      // document column.
+      "FinanceIndexQueries.walletMatch": {
+        rows: "derived",
+        column: "document_id",
+      },
       "FinanceIndexQueries.counts": {
         rows: "derived",
         column: "document_id",

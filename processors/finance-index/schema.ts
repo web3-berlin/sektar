@@ -83,7 +83,7 @@ export interface InvoiceRow {
 export interface AccountRow {
   document_id: string;
   name: string | null;
-  /** CURRENT | SAVINGS | CREDIT_CARD */
+  /** CURRENT | SAVINGS | CREDIT_CARD | WALLET */
   kind: string;
   institution: string | null;
   iban_last4: string | null;
@@ -95,6 +95,12 @@ export interface AccountRow {
   /** Transactions still NEW: to review. */
   new_count: number;
   last_imported_at: string | null;
+  /** A WALLET account's chain (1 for Ethereum); null for a bank account. */
+  wallet_chain_id: number | null;
+  /** The address a WALLET account watches, in lower case; null for a bank account. */
+  wallet_address: string | null;
+  /** The token contract a WALLET account watches, in lower case; null for a bank account. */
+  wallet_token_contract: string | null;
   updated_at: string;
 }
 
@@ -183,6 +189,11 @@ export interface ContactRow {
   default_category: string;
   /** JSON array of the tags. */
   tags: string;
+  /**
+   * JSON array of the addresses the contact pays from, in lower case: how a
+   * wallet sync names who sent a transfer. `"[]"` for none.
+   */
+  paying_addresses: string;
   /** Lower-cased haystack: name, email, city, tags. */
   search_text: string;
   updated_at: string;

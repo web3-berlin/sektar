@@ -16,7 +16,9 @@ import {
 } from "../backfill-workflow.js";
 import { workflowDrift, type WorkflowFacts } from "../workflow-spec.js";
 import { distyra, everyHours } from "./distyra.js";
+import { etherscan } from "./etherscan.js";
 import { gmail } from "./gmail.js";
+import { providerFor } from "./index.js";
 
 const newId = () => "id-new";
 const MAIL_DRIVE_ID = "the-mail-drive";
@@ -347,6 +349,99 @@ describe("Distyra, as the existing transaction workflows run", () => {
     expect(every(12, "HOURS")).toBe(12);
     expect(every(1, "DAYS")).toBe(24);
     expect(every(30, "MINUTES")).toBe(0.5);
+  });
+});
+
+describe("Etherscan, a crypto wallet", () => {
+  // A made-up wallet; the accounts are its USDC and EURC
+  const WALLET = "eip155:1:0x1111111111111111111111111111111111111111";
+  const wallet = state(
+    initialize({ kind: "TRANSACTIONS", provider: "etherscan" }),
+    setTransactionsSource({
+      bankConnectionId: WALLET,
+      accounts: [
+        {
+          accountId: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          accountKey: `${WALLET}:USDC`,
+          bankAccountId: "wallet-usdc",
+          label: "USDC",
+        },
+        {
+          accountId: "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c",
+          accountKey: `${WALLET}:EURC`,
+          bankAccountId: "wallet-eurc",
+          label: "EURC",
+        },
+      ],
+    }),
+    setLiveInterval({ value: 1, unit: "HOURS" }),
+  );
+
+  it("syncs each token's account every hour, with the key and the reactor in one step", () => {
+    const spec = liveWorkflowSpec(etherscan, {
+      name: "Client wallet",
+      state: wallet,
+      connectionId: "etherscan-key",
+      accountLabel: null,
+      reactorConnectionId: REACTOR,
+      driveId: "the-business-drive",
+    });
+    expect(spec.name).toBe("Client wallet · transfers");
+    expect(spec.trigger).toMatchObject({
+      pieceName: "@powerhousedao/piece-core",
+      triggerName: "schedule",
+    });
+    expect(spec.trigger.config).toEqual({
+      mode: "interval",
+      unit: "hours",
+      every: 1,
+      timezone: "UTC",
+    });
+    expect(
+      spec.steps.map((s) => [
+        s.key,
+        s.name,
+        s.pieceName,
+        s.pieceVersion,
+        s.actionName,
+        s.connectionId,
+        s.reactorConnectionId,
+        s.config,
+      ]),
+    ).toEqual([
+      [
+        "sync_1",
+        "Sync USDC",
+        "@powerhousedao/etherscan-piece",
+        "1.0.0",
+        "sync-wallet",
+        "etherscan-key",
+        REACTOR,
+        { bankAccountId: "wallet-usdc", driveId: "the-business-drive" },
+      ],
+      [
+        "sync_2",
+        "Sync EURC",
+        "@powerhousedao/etherscan-piece",
+        "1.0.0",
+        "sync-wallet",
+        "etherscan-key",
+        REACTOR,
+        { bankAccountId: "wallet-eurc", driveId: "the-business-drive" },
+      ],
+    ]);
+    // A token account added to a published workflow gains its step in place
+    expect(spec.triggerNeedsSteps).toBe(true);
+  });
+
+  it("uses the key it is given, files into the Business drive, and has no backfill", () => {
+    expect(providerFor(wallet)).toBe(etherscan);
+    expect(etherscan.label).toBe("Etherscan");
+    expect(etherscan.auth).toBe("apiKey");
+    expect(etherscan.drive).toBe("sektar");
+    expect(etherscan.backfillPollSeconds).toBeUndefined();
+    expect(etherscan.connection("Client wallet", wallet)).toBeNull();
+    expect(etherscan.backfillSteps({} as never, "day")).toEqual([]);
   });
 });
 
