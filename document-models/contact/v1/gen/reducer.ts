@@ -9,9 +9,11 @@ import { contactPeopleOperations } from "../src/reducers/people.js";
 import { contactProfileOperations } from "../src/reducers/profile.js";
 
 import {
+  AddPayingAddressInputSchema,
   AddPersonInputSchema,
   AddTagInputSchema,
   ArchiveContactInputSchema,
+  RemovePayingAddressInputSchema,
   RemovePersonInputSchema,
   RemoveTagInputSchema,
   SetAddressInputSchema,
@@ -105,6 +107,30 @@ const stateReducer: StateReducer<ContactPHState> = (
       memoizedSchema(RemoveTagInputSchema).parse(action.input);
 
       contactProfileOperations.removeTagOperation(
+        (state as any)[action.scope],
+        action as any,
+        dispatch,
+      );
+
+      break;
+    }
+
+    case "ADD_PAYING_ADDRESS": {
+      memoizedSchema(AddPayingAddressInputSchema).parse(action.input);
+
+      contactProfileOperations.addPayingAddressOperation(
+        (state as any)[action.scope],
+        action as any,
+        dispatch,
+      );
+
+      break;
+    }
+
+    case "REMOVE_PAYING_ADDRESS": {
+      memoizedSchema(RemovePayingAddressInputSchema).parse(action.input);
+
+      contactProfileOperations.removePayingAddressOperation(
         (state as any)[action.scope],
         action as any,
         dispatch,

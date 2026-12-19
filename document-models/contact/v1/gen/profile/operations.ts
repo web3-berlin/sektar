@@ -5,7 +5,9 @@
 import { type SignalDispatch } from "document-model";
 import type { ContactGlobalState } from "../types.js";
 import type {
+  AddPayingAddressAction,
   AddTagAction,
+  RemovePayingAddressAction,
   RemoveTagAction,
   SetAddressAction,
   SetBankDetailsAction,
@@ -42,6 +44,16 @@ export interface ContactProfileOperations {
   removeTagOperation: (
     state: ContactGlobalState,
     action: RemoveTagAction,
+    dispatch?: SignalDispatch,
+  ) => void;
+  addPayingAddressOperation: (
+    state: ContactGlobalState,
+    action: AddPayingAddressAction,
+    dispatch?: SignalDispatch,
+  ) => void;
+  removePayingAddressOperation: (
+    state: ContactGlobalState,
+    action: RemovePayingAddressAction,
     dispatch?: SignalDispatch,
   ) => void;
 }

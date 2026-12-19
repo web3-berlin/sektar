@@ -30,6 +30,19 @@ type BankAccountState {
   lastImportedAt: DateTime
   "The balance the bank last reported for the account; null until it has"
   bankBalance: BankBalance
+  "The watched address and token of a WALLET account; null for a bank account"
+  wallet: WalletDetails
+}
+
+type WalletDetails {
+  chainId: Int!
+  "As entered, EIP-55"
+  address: String!
+  "e.g. USDC"
+  token: String!
+  tokenContract: String!
+  "Contacts this wallet receives from"
+  contactIds: [String!]!
 }
 
 "A balance as the bank reported it"
@@ -55,12 +68,18 @@ type Transaction {
   matchedKind: MatchKind
   status: TransactionStatus!
   importBatch: String
+  "The stablecoin moved; null for a bank transaction"
+  token: String
+  blockNumber: Int
+  "Which of the transaction's transfers of this token for this wallet; with reference (the hash) it keys the row"
+  transferIndex: Int
 }
 
 enum AccountKind {
   CURRENT
   SAVINGS
   CREDIT_CARD
+  WALLET
 }
 
 enum MatchKind {
@@ -119,6 +138,17 @@ input RecordBankBalanceInput {
   kind: String
 }
 
+input SetWalletInput {
+  chainId: Int!
+  address: String!
+  token: String!
+  tokenContract: String!
+}
+
+input SetWalletContactsInput {
+  contactIds: [String!]!
+}
+
 # feed
 
 input ImportTransactionsInput {
@@ -136,6 +166,13 @@ input ImportedTransactionInput {
   reference: String
   "True: the bank has not booked it yet (status PENDING)"
   pending: Boolean
+  "The stablecoin moved; null for a bank transaction"
+  token: String
+  blockNumber: Int
+  "Which of the transaction's transfers of this token for this wallet; with reference (the hash) it keys the row"
+  transferIndex: Int
+  "The contact the transaction is from or to, when known"
+  contactId: String
 }
 
 input CategorizeTransactionInput {

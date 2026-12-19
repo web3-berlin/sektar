@@ -8,6 +8,8 @@ import type {
   CorrectCurrencyAction,
   RecordBankBalanceAction,
   SetAccountDetailsAction,
+  SetWalletAction,
+  SetWalletContactsAction,
 } from "./actions.js";
 
 export interface BankAccountAccountOperations {
@@ -24,6 +26,16 @@ export interface BankAccountAccountOperations {
   recordBankBalanceOperation: (
     state: BankAccountGlobalState,
     action: RecordBankBalanceAction,
+    dispatch?: SignalDispatch,
+  ) => void;
+  setWalletOperation: (
+    state: BankAccountGlobalState,
+    action: SetWalletAction,
+    dispatch?: SignalDispatch,
+  ) => void;
+  setWalletContactsOperation: (
+    state: BankAccountGlobalState,
+    action: SetWalletContactsAction,
     dispatch?: SignalDispatch,
   ) => void;
 }

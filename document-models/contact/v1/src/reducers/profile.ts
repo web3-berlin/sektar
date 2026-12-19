@@ -1,10 +1,13 @@
 import type { ContactProfileOperations } from "document-models/contact/v1";
 import {
   DuplicateTagError,
+  InvalidPayingAddressError,
   InvalidTagError,
   InvalidTermsError,
   TagNotFoundError,
 } from "../../gen/profile/error.js";
+
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 export const contactProfileOperations: ContactProfileOperations = {
   setProfileOperation(state, action) {
@@ -57,5 +60,20 @@ export const contactProfileOperations: ContactProfileOperations = {
     if (index === -1)
       throw new TagNotFoundError(`Tag ${action.input.tag} not found`);
     state.tags.splice(index, 1);
+  },
+  addPayingAddressOperation(state, action) {
+    const address = action.input.address.trim();
+    if (!ADDRESS.test(address))
+      throw new InvalidPayingAddressError(
+        `"${action.input.address}" is not an Ethereum address`,
+      );
+    const lower = address.toLowerCase();
+    const held = state.payingAddresses ?? [];
+    if (!held.includes(lower)) state.payingAddresses = [...held, lower];
+  },
+  removePayingAddressOperation(state, action) {
+    const lower = action.input.address.trim().toLowerCase();
+    if (state.payingAddresses)
+      state.payingAddresses = state.payingAddresses.filter((a) => a !== lower);
   },
 };

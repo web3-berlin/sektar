@@ -24,6 +24,7 @@ export function defaultGlobalState(): BankAccountGlobalState {
     transactions: [],
     lastImportedAt: null,
     bankBalance: null,
+    wallet: null,
   };
 }
 

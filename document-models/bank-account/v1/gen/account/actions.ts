@@ -7,6 +7,8 @@ import type {
   CorrectCurrencyInput,
   RecordBankBalanceInput,
   SetAccountDetailsInput,
+  SetWalletContactsInput,
+  SetWalletInput,
 } from "../types.js";
 
 export type SetAccountDetailsAction = Action & {
@@ -21,8 +23,18 @@ export type RecordBankBalanceAction = Action & {
   type: "RECORD_BANK_BALANCE";
   input: RecordBankBalanceInput;
 };
+export type SetWalletAction = Action & {
+  type: "SET_WALLET";
+  input: SetWalletInput;
+};
+export type SetWalletContactsAction = Action & {
+  type: "SET_WALLET_CONTACTS";
+  input: SetWalletContactsInput;
+};
 
 export type BankAccountAccountAction =
   | SetAccountDetailsAction
   | CorrectCurrencyAction
-  | RecordBankBalanceAction;
+  | RecordBankBalanceAction
+  | SetWalletAction
+  | SetWalletContactsAction;

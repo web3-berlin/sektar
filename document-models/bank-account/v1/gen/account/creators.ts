@@ -7,16 +7,22 @@ import {
   CorrectCurrencyInputSchema,
   RecordBankBalanceInputSchema,
   SetAccountDetailsInputSchema,
+  SetWalletContactsInputSchema,
+  SetWalletInputSchema,
 } from "../schema/zod.js";
 import type {
   CorrectCurrencyInput,
   RecordBankBalanceInput,
   SetAccountDetailsInput,
+  SetWalletContactsInput,
+  SetWalletInput,
 } from "../types.js";
 import type {
   CorrectCurrencyAction,
   RecordBankBalanceAction,
   SetAccountDetailsAction,
+  SetWalletAction,
+  SetWalletContactsAction,
 } from "./actions.js";
 
 export const setAccountDetails = (input: SetAccountDetailsInput) =>
@@ -43,5 +49,23 @@ export const recordBankBalance = (input: RecordBankBalanceInput) =>
     { ...input },
     undefined,
     RecordBankBalanceInputSchema,
+    "global",
+  );
+
+export const setWallet = (input: SetWalletInput) =>
+  createAction<SetWalletAction>(
+    "SET_WALLET",
+    { ...input },
+    undefined,
+    SetWalletInputSchema,
+    "global",
+  );
+
+export const setWalletContacts = (input: SetWalletContactsInput) =>
+  createAction<SetWalletContactsAction>(
+    "SET_WALLET_CONTACTS",
+    { ...input },
+    undefined,
+    SetWalletContactsInputSchema,
     "global",
   );
