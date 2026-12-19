@@ -212,6 +212,7 @@ export function InvoicePartySchema(): z.ZodObject<Properties<InvoiceParty>> {
     registrationId: z.string().nullish(),
     registrationScheme: z.string().nullish(),
     street: z.string().nullish(),
+    taxNumber: z.string().nullish(),
     vatId: z.string().nullish(),
   });
 }
@@ -419,6 +420,7 @@ export function SetBuyerInputSchema(): z.ZodObject<Properties<SetBuyerInput>> {
     registrationId: z.string().nullish(),
     registrationScheme: z.string().nullish(),
     street: z.string().nullish(),
+    taxNumber: z.string().nullish(),
     vatId: z.string().nullish(),
   });
 }
@@ -496,6 +498,7 @@ export function SetSellerInputSchema(): z.ZodObject<
     registrationId: z.string().nullish(),
     registrationScheme: z.string().nullish(),
     street: z.string().nullish(),
+    taxNumber: z.string().nullish(),
     vatId: z.string().nullish(),
   });
 }

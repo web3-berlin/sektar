@@ -2,10 +2,15 @@ import type { Reducer, StateReducer } from "document-model";
 import { createReducer, isDocumentAction } from "document-model";
 import type { BooksSettingsPHState } from "document-models/books-settings/v1";
 import type { SetBaseCurrencyAction } from "./currency/actions.js";
+import type { SetEInvoiceModeAction } from "./e-invoices/actions.js";
 
 import { booksSettingsCurrencyOperations } from "../src/reducers/currency.js";
+import { booksSettingsEInvoicesOperations } from "../src/reducers/e-invoices.js";
 
-import { SetBaseCurrencyInputSchema } from "./schema/zod.js";
+import {
+  SetBaseCurrencyInputSchema,
+  SetEInvoiceModeInputSchema,
+} from "./schema/zod.js";
 
 const schemaMemo = new Map<() => unknown, unknown>();
 
@@ -33,6 +38,18 @@ const stateReducer: StateReducer<BooksSettingsPHState> = (
       booksSettingsCurrencyOperations.setBaseCurrencyOperation(
         state.global,
         action as SetBaseCurrencyAction,
+        dispatch,
+      );
+
+      break;
+    }
+
+    case "SET_E_INVOICE_MODE": {
+      memoizedSchema(SetEInvoiceModeInputSchema).parse(action.input);
+
+      booksSettingsEInvoicesOperations.setEInvoiceModeOperation(
+        state.global,
+        action as SetEInvoiceModeAction,
         dispatch,
       );
 

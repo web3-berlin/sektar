@@ -16,6 +16,7 @@ describe("books settings", () => {
     expect(doc.state.global).toEqual({
       baseCurrency: "EUR",
       baseCurrencyChangedAt: null,
+      eInvoices: null,
     });
   });
 
@@ -28,6 +29,7 @@ describe("books settings", () => {
     expect(doc.state.global).toEqual({
       baseCurrency: "USD",
       baseCurrencyChangedAt: T,
+      eInvoices: null,
     });
   });
 

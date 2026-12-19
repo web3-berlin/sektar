@@ -189,6 +189,8 @@ export type InvoiceParty = {
   /** ISO 6523 ICD scheme of the registration id, e.g. 0208 (BE), 0184 (DK), 0183 (CH) */
   registrationScheme: Maybe<Scalars["String"]["output"]>;
   street: Maybe<Scalars["String"]["output"]>;
+  /** BT-32: the seller's tax registration number, e.g. a German Steuernummer */
+  taxNumber: Maybe<Scalars["String"]["output"]>;
   /** BT-31 / BT-48, with the country prefix */
   vatId: Maybe<Scalars["String"]["output"]>;
 };
@@ -367,6 +369,7 @@ export type SetBuyerInput = {
   registrationId?: InputMaybe<Scalars["String"]["input"]>;
   registrationScheme?: InputMaybe<Scalars["String"]["input"]>;
   street?: InputMaybe<Scalars["String"]["input"]>;
+  taxNumber?: InputMaybe<Scalars["String"]["input"]>;
   vatId?: InputMaybe<Scalars["String"]["input"]>;
 };
 
@@ -424,6 +427,7 @@ export type SetSellerInput = {
   registrationId?: InputMaybe<Scalars["String"]["input"]>;
   registrationScheme?: InputMaybe<Scalars["String"]["input"]>;
   street?: InputMaybe<Scalars["String"]["input"]>;
+  taxNumber?: InputMaybe<Scalars["String"]["input"]>;
   vatId?: InputMaybe<Scalars["String"]["input"]>;
 };
 

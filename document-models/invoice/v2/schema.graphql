@@ -105,6 +105,8 @@ type InvoiceParty {
   contactId: PHID
   "BT-31 / BT-48, with the country prefix"
   vatId: String
+  "BT-32: the seller's tax registration number, e.g. a German Steuernummer"
+  taxNumber: String
   "BT-30 / BT-47"
   registrationId: String
   "ISO 6523 ICD scheme of the registration id, e.g. 0208 (BE), 0184 (DK), 0183 (CH)"
@@ -298,6 +300,7 @@ input SetSellerInput {
   name: String
   contactId: PHID
   vatId: String
+  taxNumber: String
   registrationId: String
   registrationScheme: String
   endpointId: String
@@ -316,6 +319,7 @@ input SetBuyerInput {
   name: String
   contactId: PHID
   vatId: String
+  taxNumber: String
   registrationId: String
   registrationScheme: String
   endpointId: String

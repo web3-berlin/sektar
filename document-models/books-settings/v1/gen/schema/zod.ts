@@ -1,7 +1,12 @@
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import * as z from "zod";
-import type { BooksSettingsState, SetBaseCurrencyInput } from "./types.js";
+import type {
+  BooksSettingsState,
+  EInvoiceMode,
+  SetBaseCurrencyInput,
+  SetEInvoiceModeInput,
+} from "./types.js";
 
 type Properties<T> = Required<{
   [K in keyof T]: z.ZodType<T[K]>;
@@ -16,6 +21,8 @@ export const definedNonNullAnySchema = z
   .any()
   .refine((v) => isDefinedNonNullAny(v));
 
+export const EInvoiceModeSchema = z.enum(["ALWAYS", "AUTOMATIC", "OFF"]);
+
 export function BooksSettingsStateSchema(): z.ZodObject<
   Properties<BooksSettingsState>
 > {
@@ -23,6 +30,7 @@ export function BooksSettingsStateSchema(): z.ZodObject<
     __typename: z.literal("BooksSettingsState").optional(),
     baseCurrency: z.string(),
     baseCurrencyChangedAt: z.iso.datetime().nullish(),
+    eInvoices: EInvoiceModeSchema.nullish(),
   });
 }
 
@@ -32,5 +40,13 @@ export function SetBaseCurrencyInputSchema(): z.ZodObject<
   return z.object({
     changedAt: z.iso.datetime(),
     currency: z.string(),
+  });
+}
+
+export function SetEInvoiceModeInputSchema(): z.ZodObject<
+  Properties<SetEInvoiceModeInput>
+> {
+  return z.object({
+    mode: EInvoiceModeSchema,
   });
 }

@@ -90,6 +90,7 @@ export function PartyCards({
 export function PartyDetails({ role, party, ours }: { role: string; party: InvoiceParty; ours: boolean }) {
   const ids: [string, string | null][] = [
     ["VAT number", party.vatId ?? null],
+    ["Tax number", party.taxNumber ?? null],
     ["Registration", party.registrationId ? `${party.registrationScheme ? `${party.registrationScheme}: ` : ""}${party.registrationId}` : null],
     ["Peppol address", party.endpointId ? `${party.endpointScheme ? `${party.endpointScheme}:` : ""}${party.endpointId}` : null],
     ["Email", party.email ?? null],
@@ -305,6 +306,11 @@ function PartyModal({
         <Field label="VAT number" hint="With the country prefix, e.g. BE0545965488">
           <Input value={draft.vatId} onChange={set("vatId")} />
         </Field>
+        {which === "seller" && (draft.country.trim().toUpperCase() === "DE" || draft.taxNumber) && (
+          <Field label="Tax number" hint={ours ? "Your Steuernummer, when you have no VAT number" : undefined}>
+            <Input value={draft.taxNumber} onChange={set("taxNumber")} />
+          </Field>
+        )}
         <div className="sk-inv-form__pair">
           <Field label="Company number">
             <Input value={draft.registrationId} onChange={set("registrationId")} />
@@ -351,6 +357,7 @@ const KEYS: PartyKey[] = [
   "name",
   "contactId",
   "vatId",
+  "taxNumber",
   "registrationId",
   "registrationScheme",
   "endpointId",

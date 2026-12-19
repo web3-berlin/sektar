@@ -67,9 +67,17 @@ export type BooksSettingsState = {
   baseCurrency: Scalars["String"]["output"];
   /** When the main currency last changed */
   baseCurrencyChangedAt: Maybe<Scalars["DateTime"]["output"]>;
+  /** When Sektar offers e-invoices; null means AUTOMATIC */
+  eInvoices: Maybe<EInvoiceMode>;
 };
+
+export type EInvoiceMode = "ALWAYS" | "AUTOMATIC" | "OFF";
 
 export type SetBaseCurrencyInput = {
   changedAt: Scalars["DateTime"]["input"];
   currency: Scalars["String"]["input"];
+};
+
+export type SetEInvoiceModeInput = {
+  mode: EInvoiceMode;
 };

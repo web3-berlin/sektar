@@ -41,6 +41,8 @@ import {
   relativeDays,
   toDateInput,
 } from "../../kit/format.js";
+import { eInvoiceRequirement } from "../../kit/einvoice/requirement.js";
+import { useEInvoiceMode } from "../../kit/einvoice/use-e-invoice-mode.js";
 import { attachFile, invoiceChecks, roleLabel } from "../../kit/invoice.js";
 import { LINE_HEADERS, printedLine, type PrintedLine } from "../../kit/invoice-print.js";
 import { Menu } from "../../kit/menu.js";
@@ -757,6 +759,8 @@ function InvoiceRead({
   onInvoice: (view: string) => void;
 }) {
   const open = useOpenInvoice(doc.header.id);
+  const { mode } = useEInvoiceMode();
+  const rules = eInvoiceRequirement(s, mode).rules;
   const [dialog, setDialog] = useState<"issue" | "pay" | null>(null);
   const dispatch = (action: InvoiceAction | InvoiceAction[]) => void dispatchActions(action, doc.header.id);
   // The dates the model lets change: a draft's, and an issued (open) invoice's due date.
@@ -892,7 +896,7 @@ function InvoiceRead({
         </Button>
       </div>
       {dialog === "issue" && (
-        <IssueDialog doc={doc} checks={invoiceChecks(s)} dispatch={dispatch} onClose={() => setDialog(null)} onChecks={() => open?.()} />
+        <IssueDialog doc={doc} checks={invoiceChecks(s, rules)} rules={rules} dispatch={dispatch} onClose={() => setDialog(null)} onChecks={() => open?.()} />
       )}
       {dialog === "pay" && <PaymentDialog state={s} dispatch={dispatch} onClose={() => setDialog(null)} />}
 

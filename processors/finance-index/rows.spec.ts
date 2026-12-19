@@ -693,6 +693,12 @@ describe("our side of an invoice", () => {
     expect(toOurParty(ourPartyOf(bill.state.global))).toMatchObject({ name: "Juniper Studio", vatId: "NL999" });
   });
 
+  it("keeps the seller's tax number for the next invoice", () => {
+    const doc = apply(sale(), setSeller({ name: "Sektar", country: "DE", taxNumber: "12/345/67890" }));
+    expect(toOurParty(ourPartyOf(doc.state.global))).toMatchObject({ name: "Sektar", taxNumber: "12/345/67890" });
+    expect(toOurParty(ourPartyOf(sale().state.global))).toMatchObject({ taxNumber: null });
+  });
+
   it("is null while our side has no name", () => {
     const draft = apply(utils.createDocument(), setHeader({ direction: "OUTGOING" }));
     expect(ourPartyOf(draft.state.global)).toBeNull();
@@ -718,7 +724,7 @@ describe("the books' settings and rates", () => {
       updated_at: AT,
     });
     // a state with no currency is the model's default
-    expect(settingsRow("set-1", { baseCurrency: "", baseCurrencyChangedAt: null }, CREATED, AT).base_currency).toBe("EUR");
+    expect(settingsRow("set-1", { baseCurrency: "", baseCurrencyChangedAt: null, eInvoices: null }, CREATED, AT).base_currency).toBe("EUR");
     expect(settingsState({ rates: [] })).toBeNull();
   });
 

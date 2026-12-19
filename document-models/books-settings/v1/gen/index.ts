@@ -9,6 +9,7 @@ export * from "./currency/operations.js";
 export * from "./document-model.js";
 export * from "./document-schema.js";
 export * from "./document-type.js";
+export * from "./e-invoices/operations.js";
 export {
   createBooksSettingsDocument,
   createState,

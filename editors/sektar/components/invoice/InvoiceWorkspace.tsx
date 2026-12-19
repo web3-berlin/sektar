@@ -19,6 +19,8 @@ import { useFillHeight, useNarrow } from "../../../backfills/components/measure.
 import { duplicateInvoice, SEKTAR_DRIVE_SLUG } from "../../kit/data.js";
 import { useInvoiceNumbers, useNextInvoiceNumber } from "../../kit/finance-index.js";
 import { counterparty, fmtDate, fromDateInput, INVOICE_STATUS, isOverdue, money, PAYMENT_METHOD, relativeDays, toDateInput } from "../../kit/format.js";
+import { eInvoiceRequirement, type EInvoiceRules } from "../../kit/einvoice/requirement.js";
+import { useEInvoiceMode } from "../../kit/einvoice/use-e-invoice-mode.js";
 import { CHECK_TONE, invoiceChecks, invoiceDocuments, termsDays, type Check } from "../../kit/invoice.js";
 import { Menu } from "../../kit/menu.js";
 import { Alert, Badge, Button, cx, EmptyState, Field, Input, Modal, Select, Selector } from "../../kit/ui.js";
@@ -92,7 +94,9 @@ function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch })
   // preview starts folded there, a click away.
   const compact = useNarrow(root, 1080, true);
   const previewCollapsed = !stacked && (previewPref ?? compact);
-  const checks = useMemo(() => invoiceChecks(s), [s]);
+  const { mode } = useEInvoiceMode();
+  const rules = eInvoiceRequirement(s, mode).rules;
+  const checks = useMemo(() => invoiceChecks(s, rules), [s, rules]);
   const all = useMemo(() => invoiceDocuments(s), [s]);
 
   // A removed document takes the preview back to the invoice.
@@ -124,7 +128,7 @@ function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch })
     {
       value: "checks",
       name: "Checks",
-      meta: checks.length ? `${checks.filter((c) => c.level !== "info").length || checks.length} to look at` : "Ready for Peppol",
+      meta: checks.length ? `${checks.filter((c) => c.level !== "info").length || checks.length} to look at` : `Ready for ${ready(rules)}`,
       icon: "check-circle" as const,
     },
     ...all.map(({ attachment: a, line }) => ({
@@ -146,6 +150,7 @@ function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch })
             doc={doc}
             dispatch={dispatch}
             checks={checks}
+            rules={rules}
             activeDocument={active}
             onShow={show}
             onDialog={setDialog}
@@ -163,11 +168,11 @@ function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch })
           header={<Selector value={preview} options={options} onChange={(v) => setPreview(v as PreviewKey)} label="Preview" />}
         >
           {preview === "invoice" && <InvoicePrintPreview state={s} />}
-          {preview === "checks" && <ChecksPanel checks={checks} onGo={(section) => goTo(section)} />}
+          {preview === "checks" && <ChecksPanel checks={checks} rules={rules} onGo={(section) => goTo(section)} />}
           {shown && <FilePreviewFrame documentId={doc.header.id} attachment={shown} />}
         </Pane>
       </Workspace>
-      {dialog === "issue" && <IssueDialog doc={doc} checks={checks} onClose={() => setDialog(null)} dispatch={dispatch} onChecks={() => { setDialog(null); show("checks"); }} />}
+      {dialog === "issue" && <IssueDialog doc={doc} checks={checks} rules={rules} onClose={() => setDialog(null)} dispatch={dispatch} onChecks={() => { setDialog(null); show("checks"); }} />}
       {dialog === "pay" && <PaymentDialog state={s} onClose={() => setDialog(null)} dispatch={dispatch} />}
       {dialog === "void" && <VoidDialog onClose={() => setDialog(null)} dispatch={dispatch} />}
     </div>
@@ -242,12 +247,16 @@ function HeaderMenu({ doc, onVoid }: { doc: InvoiceDocument; onVoid: () => void 
   );
 }
 
+/** What the checks are for, as the invoice's badges name it. */
+const ready = (rules: EInvoiceRules) => (rules === "zugferd" ? "e-invoice" : "Peppol");
+
 /* -------------------------------------------------------------- details */
 
 function Details({
   doc,
   dispatch,
   checks,
+  rules,
   activeDocument,
   onShow,
   onDialog,
@@ -256,6 +265,7 @@ function Details({
   doc: InvoiceDocument;
   dispatch: Dispatch;
   checks: Check[];
+  rules: EInvoiceRules;
   activeDocument: string | null;
   onShow: (key: PreviewKey) => void;
   onDialog: (d: "issue" | "pay" | "void") => void;
@@ -316,11 +326,11 @@ function Details({
           {checks.length > 0 && (
             <button type="button" className={cx("sk-inv-checkchip", errors.length ? "is-error" : "is-ok")} onClick={() => onShow("checks")}>
               {errors.length
-                ? `${errors.length} to fix for Peppol`
+                ? `${errors.length} to fix for ${ready(rules)}`
                 : `${checks.filter((c) => c.level === "warning").length || "No"} warning${checks.filter((c) => c.level === "warning").length === 1 ? "" : "s"}`}
             </button>
           )}
-          {checks.length === 0 && <span className="sk-inv-checkchip is-ok">Ready for Peppol</span>}
+          {checks.length === 0 && <span className="sk-inv-checkchip is-ok">Ready for {ready(rules)}</span>}
         </div>
         {s.status === "VOID" && (
           <Alert tone="warning" title="Void">
@@ -439,14 +449,14 @@ function Totals({ state }: { state: InvoiceState }) {
 
 /* --------------------------------------------------------------- checks */
 
-function ChecksPanel({ checks, onGo }: { checks: Check[]; onGo: (section: Check["section"]) => void }) {
+function ChecksPanel({ checks, rules, onGo }: { checks: Check[]; rules: EInvoiceRules; onGo: (section: Check["section"]) => void }) {
   if (checks.length === 0)
     return (
       <EmptyState
         icon="check-circle"
-        title="Ready for Peppol"
+        title={`Ready for ${ready(rules)}`}
       >
-        Everything EN 16931 and Peppol BIS Billing 3.0 ask for is on the invoice.
+        {rules === "zugferd" ? "Everything EN 16931 and the German rules for e-invoices ask for is on the invoice." : "Everything EN 16931 and Peppol BIS Billing 3.0 ask for is on the invoice."}
       </EmptyState>
     );
   const order: Check["level"][] = ["error", "warning", "info"];
@@ -454,7 +464,7 @@ function ChecksPanel({ checks, onGo }: { checks: Check[]; onGo: (section: Check[
   return (
     <div className="sk-inv-checks">
       <p className="sk-small sk-text-secondary">
-        Checked against EN 16931 and Peppol BIS Billing 3.0, the format Belgian businesses exchange invoices in. Fixes go in the section named on each line.
+        {rules === "zugferd" ? "Checked against EN 16931 and the German rules for e-invoices (ZUGFeRD)." : "Checked against EN 16931 and Peppol BIS Billing 3.0, the format Belgian businesses exchange invoices in."} Fixes go in the section named on each line.
       </p>
       {order.map((level) => {
         const items = checks.filter((c) => c.level === level);
@@ -501,12 +511,14 @@ const SECTION_LABEL: Record<Check["section"], string> = {
 export function IssueDialog({
   doc,
   checks,
+  rules = "peppol",
   onClose,
   onChecks,
   dispatch,
 }: {
   doc: InvoiceDocument;
   checks: Check[];
+  rules?: EInvoiceRules;
   onClose: () => void;
   onChecks: () => void;
   dispatch: Dispatch;
@@ -563,7 +575,7 @@ export function IssueDialog({
         </p>
         {errors.length > 0 && (
           <div className="sk-inv-form__wide">
-            <Alert tone="warning" title={`${errors.length} thing${errors.length === 1 ? "" : "s"} Peppol would refuse`}>
+            <Alert tone="warning" title={`${errors.length} thing${errors.length === 1 ? "" : "s"} ${rules === "zugferd" ? "the e-invoice would be refused for" : "Peppol would refuse"}`}>
               <ul className="sk-inv-issue-list">
                 {errors.slice(0, 4).map((c) => (
                   <li key={c.text}>{c.text}</li>

@@ -213,6 +213,7 @@ export const schema: DocumentNode = gql`
     region: String
     country: String
     vatId: String
+    taxNumber: String
     registrationId: String
     registrationScheme: String
     endpointId: String

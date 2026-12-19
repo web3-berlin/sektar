@@ -10,6 +10,7 @@ import { code, text } from "../rules.js";
 function applyParty(party: InvoiceParty, i: SetBuyerInput): void {
   for (const key of [
     "name",
+    "taxNumber",
     "registrationId",
     "registrationScheme",
     "endpointId",

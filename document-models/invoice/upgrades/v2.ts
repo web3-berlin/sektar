@@ -24,6 +24,7 @@ function emptyParty(): InvoiceParty {
     name: null,
     contactId: null,
     vatId: null,
+    taxNumber: null,
     registrationId: null,
     registrationScheme: null,
     endpointId: null,

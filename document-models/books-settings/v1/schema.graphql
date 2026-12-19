@@ -19,11 +19,19 @@ scalar Amount_Crypto
 scalar Amount
 scalar Upload
 
+enum EInvoiceMode {
+  AUTOMATIC
+  ALWAYS
+  OFF
+}
+
 type BooksSettingsState {
   "The currency the books add up in (ISO 4217)"
   baseCurrency: String!
   "When the main currency last changed"
   baseCurrencyChangedAt: DateTime
+  "When Sektar offers e-invoices; null means AUTOMATIC"
+  eInvoices: EInvoiceMode
 }
 
 # currency
@@ -31,4 +39,10 @@ type BooksSettingsState {
 input SetBaseCurrencyInput {
   currency: String!
   changedAt: DateTime!
+}
+
+# e_invoices
+
+input SetEInvoiceModeInput {
+  mode: EInvoiceMode!
 }

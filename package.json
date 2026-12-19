@@ -118,6 +118,7 @@
     "graphql": "16.12.0",
     "graphql-tag": "2.12.6",
     "kysely": "0.28.16",
+    "node-zugferd": "0.1.1-beta.1",
     "oxfmt": "0.68.0",
     "oxlint": "1.70.0",
     "oxlint-tsgolint": "0.23.0",
@@ -148,6 +149,8 @@
     "**/vite": "8.0.14"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.4.299"
   }
 }

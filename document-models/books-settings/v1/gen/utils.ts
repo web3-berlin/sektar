@@ -27,6 +27,7 @@ import type {
 export const initialGlobalState: BooksSettingsGlobalState = {
   baseCurrency: "EUR",
   baseCurrencyChangedAt: null,
+  eInvoices: null,
 };
 export const initialLocalState: BooksSettingsLocalState = {};
 

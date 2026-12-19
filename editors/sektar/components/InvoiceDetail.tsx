@@ -6,6 +6,8 @@ import { computeTotals, type InvoiceDocument, type InvoiceState } from "document
 import { SEKTAR_DRIVE_SLUG } from "../kit/data.js";
 import type { InvoiceRow } from "../kit/finance-index.js";
 import { counterparty, fmtDate, INVOICE_STATUS, isOverdue, money, relativeDays } from "../kit/format.js";
+import { eInvoiceRequirement } from "../kit/einvoice/requirement.js";
+import { useEInvoiceMode } from "../kit/einvoice/use-e-invoice-mode.js";
 import { invoiceChecks } from "../kit/invoice.js";
 import { Avatar, Badge, Button, DetailHeader, EmptyState, MetaStrip } from "../kit/ui.js";
 import { InvoicePaper } from "./invoice/InvoicePaper.js";
@@ -58,6 +60,7 @@ export function InvoiceDetail({ doc }: { doc: InvoiceDocument }) {
       nodeSlug: makeNodeSlug(location.node),
     });
   const s = doc.state.global;
+  const { mode } = useEInvoiceMode();
   if (!isCurrent(s))
     return (
       <EmptyState
@@ -74,7 +77,8 @@ export function InvoiceDetail({ doc }: { doc: InvoiceDocument }) {
     );
   const t = computeTotals(s);
   const other = counterparty(s);
-  const errors = invoiceChecks(s).filter((c) => c.level === "error").length;
+  const rules = eInvoiceRequirement(s, mode).rules;
+  const errors = invoiceChecks(s, rules).filter((c) => c.level === "error").length;
   return (
     <div className="sk-stack sk-stack--6">
       <DetailHeader
@@ -89,7 +93,7 @@ export function InvoiceDetail({ doc }: { doc: InvoiceDocument }) {
           <>
             {s.kind === "CREDIT_NOTE" && <Badge tone="forest">Credit note</Badge>}
             <InvoiceStatusBadge doc={doc} />
-            {errors > 0 && s.direction === "OUTGOING" && <Badge tone="warning">{errors} to fix for Peppol</Badge>}
+            {errors > 0 && s.direction === "OUTGOING" && <Badge tone="warning">{errors} to fix for {rules === "zugferd" ? "e-invoice" : "Peppol"}</Badge>}
           </>
         }
         actions={

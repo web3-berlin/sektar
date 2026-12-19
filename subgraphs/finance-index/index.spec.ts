@@ -13,4 +13,21 @@ describe("the finance index subgraph", () => {
     expect(typeof FinanceIndexSubgraph).toBe("function");
     // importing it loads reactor-api, slow from a linked monorepo checkout
   }, 30_000);
+
+  it("serves every field a new invoice copies for our side", async () => {
+    const { Kind } = await import("graphql");
+    const { schema } = await import("./schema.js");
+    const { PARTY_FIELDS } =
+      await import("../../processors/finance-index/queries.js");
+    const party = schema.definitions.find(
+      (d) =>
+        d.kind === Kind.OBJECT_TYPE_DEFINITION &&
+        d.name.value === "FinanceParty",
+    );
+    const fields =
+      party && "fields" in party
+        ? (party.fields ?? []).map((f) => f.name.value)
+        : [];
+    expect(fields).toEqual([...PARTY_FIELDS]);
+  });
 });

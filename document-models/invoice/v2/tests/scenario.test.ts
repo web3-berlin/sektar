@@ -558,3 +558,22 @@ describe("clearing and keeping", () => {
     expect(doc.state.global.status).toBe("OPEN");
   });
 });
+
+describe("seller tax number", () => {
+  it("keeps the seller's tax number (BT-32)", () => {
+    let doc = apply(
+      utils.createDocument(),
+      setSeller({ name: "Muster Software", taxNumber: " 12/345/67890 ", country: "DE" }),
+    );
+    expect(doc.state.global.seller.taxNumber).toBe("12/345/67890");
+    doc = apply(doc, setSeller({ taxNumber: "12 345 67890" }));
+    expect(doc.state.global.seller.taxNumber).toBe("12 345 67890");
+    doc = apply(doc, setSeller({ name: "x" }));
+    expect(doc.state.global.seller.taxNumber).toBe("12 345 67890");
+    doc = apply(doc, setSeller({ taxNumber: "  " }));
+    expect(doc.state.global.seller.taxNumber).toBeNull();
+    doc = apply(doc, setSeller({ taxNumber: "1/2/3" }), setSeller({ taxNumber: null }));
+    expect(doc.state.global.seller.taxNumber).toBeNull();
+    expect(lastError(doc)).toBeUndefined();
+  });
+});

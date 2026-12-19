@@ -24,14 +24,14 @@ const slug = (s: string) =>
     .replace(/^-+|-+$/g, "");
 
 /** 4.714,99: the amounts as Belgian invoices write them. */
-const num = (n: number, digits = 2) =>
+export const num = (n: number, digits = 2) =>
   new Intl.NumberFormat("nl-BE", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 
-const SYMBOL: Record<string, string> = { USD: "$", EUR: "€", GBP: "£", CHF: "CHF", DKK: "DKK" };
-const amount = (n: number, cur: string) => `${SYMBOL[cur] ?? cur} ${num(n)}`;
+export const SYMBOL: Record<string, string> = { USD: "$", EUR: "€", GBP: "£", CHF: "CHF", DKK: "DKK" };
+export const amount = (n: number, cur: string) => `${SYMBOL[cur] ?? cur} ${num(n)}`;
 const amountWithSymbol = amount;
 
-const ddmmyyyy = (iso: string | null | undefined) => {
+export const ddmmyyyy = (iso: string | null | undefined) => {
   if (!iso) return "";
   const d = new Date(iso);
   return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
@@ -51,14 +51,16 @@ function country(code: string | null | undefined): string {
   }
 }
 
-const BANKS: Record<string, string> = { KREDBEBB: "KBC Bank, Havenlaan 2, B-1080, Brussels, Belgium" };
+export const BANKS: Record<string, string> = { KREDBEBB: "KBC Bank, Havenlaan 2, B-1080, Brussels, Belgium" };
 
-function partyLines(p: InvoiceParty, withContact: boolean): string[] {
+export function partyLines(p: InvoiceParty, withContact: boolean): string[] {
   const city = [p.postalCode, p.city].filter(Boolean).join(" ");
   const out = [p.street, p.additionalStreet, city, country(p.country)].filter((x): x is string => !!x);
   if (withContact && p.phone) out.push(`Tel: ${p.phone}`);
   if (withContact && p.email) out.push(`E-mail: ${p.email}`);
   if (p.vatId) out.push(`VAT: ${p.vatId}`);
+  // The seller's (withContact): a buyer's tax number is not printed.
+  if (withContact && p.taxNumber) out.push(`Tax No.: ${p.taxNumber}`);
   if (p.registrationId && p.registrationId !== p.vatId) out.push(`Corp. Reg. No.: ${p.registrationId}`);
   if (!withContact && p.email) out.push(p.email);
   return out;
@@ -106,6 +108,23 @@ export function printedLine(l: InvoiceState["lines"][number], cur: string, { sym
   };
 }
 
+/** "December 2026 EUR.USD $ 1,173100": the rate VAT is converted at, when VAT is in another currency. */
+export function printedRate(s: InvoiceState): string | null {
+  const cur = s.currency;
+  const rate = s.vatCurrency ? s.exchangeRates.find((r) => (r.base === s.vatCurrency && r.quote === cur) || (r.base === cur && r.quote === s.vatCurrency)) : undefined;
+  const rateMonth = rate?.date
+    ? new Date(rate.date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
+    : "";
+  return rate && rateMonth ? `${rateMonth} ${rate.base}.${rate.quote} ${SYMBOL[rate.quote] ?? rate.quote} ${num(rate.rate, 6)}` : null;
+}
+
+/** The legal mentions: the VAT reasons of the categories the lines use, one per paragraph. */
+export function printedMentions(s: InvoiceState): string[] {
+  return s.vatReasons
+    .filter((r) => s.lines.some((l) => l.vatCategory === r.category))
+    .flatMap((r) => (r.text ?? r.code ?? "").split(" / "));
+}
+
 export function invoicePrintHtml(s: InvoiceState): string {
   const cur = s.currency;
   const t = computeTotals(s);
@@ -113,10 +132,7 @@ export function invoicePrintHtml(s: InvoiceState): string {
   const kind = credit ? "Credit note" : "Invoice";
   const draft = s.status === "DRAFT";
   const p = s.paymentInstructions;
-  const rate = s.vatCurrency ? s.exchangeRates.find((r) => (r.base === s.vatCurrency && r.quote === cur) || (r.base === cur && r.quote === s.vatCurrency)) : undefined;
-  const rateMonth = rate?.date
-    ? new Date(rate.date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
-    : "";
+  const rate = printedRate(s);
   const lastPaid = s.status === "PAID" ? s.payments.map((x) => x.paidAt).sort().at(-1) : undefined;
 
   const rows = s.lines
@@ -131,10 +147,7 @@ export function invoicePrintHtml(s: InvoiceState): string {
   const vatRows = t.groups.length
     ? t.groups.map((g) => `<tr><td>VAT ${num(g.rate, 0)}%</td><td class="n">${g.tax ? amount(g.tax, cur) : `${SYMBOL[cur] ?? cur} -`}</td></tr>`).join("")
     : `<tr><td>VAT</td><td class="n">${SYMBOL[cur] ?? cur} -</td></tr>`;
-  const mentions = s.vatReasons
-    .filter((r) => s.lines.some((l) => l.vatCategory === r.category))
-    .map((r) => (r.text ?? r.code ?? "").split(" / "))
-    .flat()
+  const mentions = printedMentions(s)
     .map((m) => `<p>${esc(m)}</p>`)
     .join("");
   const seller = s.seller;
@@ -194,7 +207,7 @@ ${s.subject ? `<div class="subject">${esc(s.subject)}</div>` : ""}
   <div class="no">${kind} No.: ${esc(s.number ?? (draft ? "(on issue)" : ""))}</div>
 </div>
 ${credit && s.precedingInvoices.length ? `<p>Corrects invoice ${s.precedingInvoices.map((x) => esc(x.number)).join(", ")}.</p>` : ""}
-<div class="cur"><span>All amounts in ${esc(cur)}</span>${rate && rateMonth ? `<span>${esc(rateMonth)} ${esc(rate.base)}.${esc(rate.quote)} ${SYMBOL[rate.quote] ?? rate.quote} ${num(rate.rate, 6)}</span>` : ""}</div>
+<div class="cur"><span>All amounts in ${esc(cur)}</span>${rate ? `<span>${esc(rate)}</span>` : ""}</div>
 <table class="lines">
   <thead><tr>${LINE_HEADERS.map((h, i) => `<th${i ? ' class="n"' : ""}>${h}</th>`).join("")}</tr></thead>
   <tbody>${rows}</tbody>

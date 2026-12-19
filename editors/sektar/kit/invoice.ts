@@ -17,6 +17,7 @@ import {
   type InvoiceState,
   type VatCategory,
 } from "document-models/invoice";
+import { eInvoiceRequirement, type EInvoiceRules } from "./einvoice/requirement.js";
 import type { AttachmentClient } from "./files.js";
 import type { BadgeTone } from "./format.js";
 
@@ -313,11 +314,16 @@ export const CHECK_TONE: Record<Check["level"], BadgeTone> = {
 const hasAddress = (p: InvoiceParty) => !!p.country;
 
 /**
- * What the invoice still needs for EN 16931 / Peppol BIS Billing 3.0. Errors
- * break a business rule; warnings are what a receiver will likely refuse or
- * ask about; infos are recommendations.
+ * What the invoice still needs for EN 16931, under the rules given: the
+ * German e-invoice's (ZUGFeRD) or Peppol BIS Billing 3.0. Errors break a
+ * business rule; warnings are what a receiver will likely refuse or ask
+ * about; infos are recommendations.
  */
-export function invoiceChecks(state: InvoiceState): Check[] {
+export function invoiceChecks(
+  state: InvoiceState,
+  rules: EInvoiceRules = eInvoiceRequirement(state, null).rules,
+): Check[] {
+  const german = rules === "zugferd";
   const out: Check[] = [];
   const add = (level: Check["level"], section: Check["section"], text: string) =>
     out.push({ level, section, text });
@@ -328,10 +334,30 @@ export function invoiceChecks(state: InvoiceState): Check[] {
   if (!state.buyer.name) add("error", "parties", "The buyer needs a name.");
   if (!hasAddress(state.seller)) add("error", "parties", "The seller's address needs a country.");
   if (!hasAddress(state.buyer)) add("error", "parties", "The buyer's address needs a country.");
-  if (!state.seller.vatId && [...cats].some((c) => c !== "OUTSIDE_SCOPE"))
+  if (german) {
+    const { vatId, taxNumber, registrationId } = state.seller;
+    // BR-S-02 and siblings (Z, E, AE): a VAT number or a tax number; a company number is not enough.
+    const taxed = (["STANDARD", "ZERO_RATED", "EXEMPT", "REVERSE_CHARGE"] as const).some((c) => cats.has(c));
+    // BR-IC-02, BR-G-02: the VAT number.
+    if ((cats.has("INTRA_COMMUNITY") || cats.has("EXPORT")) && !vatId)
+      add("error", "parties", "Intra-community supplies and exports need the seller's VAT number.");
+    // BR-CO-26: out of scope, any of the three identifies the seller.
+    else if (taxed ? !vatId && !taxNumber : !vatId && !registrationId && !taxNumber)
+      add("error", "parties", "The seller's VAT number or tax number is missing.");
+    if (
+      cats.size === 1 &&
+      cats.has("OUTSIDE_SCOPE") &&
+      state.seller.vatId &&
+      !state.seller.taxNumber &&
+      !state.seller.registrationId
+    )
+      add("error", "parties", "An e-invoice outside the scope of VAT can't carry the seller's VAT number: add the seller's tax number or company number.");
+  } else if (!state.seller.vatId && [...cats].some((c) => c !== "OUTSIDE_SCOPE"))
     add("error", "parties", "The seller's VAT number is missing.");
   if (state.seller.vatId && !/^[A-Z]{2}/.test(state.seller.vatId))
-    add("warning", "parties", "A VAT number starts with its country code, such as BE.");
+    add(german ? "error" : "warning", "parties", "A VAT number starts with its country code, such as BE.");
+  if (state.buyer.vatId && !/^[A-Z]{2}/.test(state.buyer.vatId))
+    add(german ? "error" : "warning", "parties", "The buyer's VAT number starts with its country code, such as BE.");
 
   for (const c of cats) {
     if (CATEGORY_NEEDS_REASON[c] && !state.vatReasons.some((r) => r.category === c))
@@ -347,7 +373,7 @@ export function invoiceChecks(state: InvoiceState): Check[] {
   if (cats.has("OUTSIDE_SCOPE")) {
     if (cats.size > 1)
       add("error", "lines", "Out-of-scope lines cannot share an invoice with other VAT categories.");
-    if (state.seller.vatId || state.buyer.vatId)
+    if (!german && (state.seller.vatId || state.buyer.vatId))
       add("warning", "parties", "An out-of-scope invoice carries no VAT numbers; Peppol refuses them.");
   }
 
@@ -368,19 +394,27 @@ export function invoiceChecks(state: InvoiceState): Check[] {
     add("error", "payment", "A credit transfer needs the account to pay to.");
   if (!state.paymentInstructions.meansCode && state.direction === "OUTGOING")
     add("warning", "payment", "Say how to pay: the payment means and the account.");
-  const totals = computeTotals(state);
-  if (totals.due > 0 && !state.dueAt && !state.paymentTerms && state.status !== "DRAFT")
-    add("warning", "details", "Give a due date or payment terms.");
-  if (!state.references.buyerReference && !state.references.orderReference)
+  if (german && state.paymentInstructions.account && !state.paymentInstructions.meansCode)
+    add("error", "payment", "Choose the payment means, so the account goes into the e-invoice.");
+  if (german && state.paymentInstructions.meansCode === "59")
+    add("error", "payment", "Direct debit can't go into an e-invoice from Sektar yet: choose another payment means.");
+  // BR-CO-25 reads the amount due as the e-invoice shows it: as issued, before any payment.
+  const totals = computeTotals(german ? { ...state, payments: [] } : state);
+  if (totals.due > 0 && !state.dueAt && !state.paymentTerms && (german || state.status !== "DRAFT"))
+    add(german ? "error" : "warning", "details", "Give a due date or payment terms.");
+  if (!german && !state.references.buyerReference && !state.references.orderReference)
     add("warning", "details", "Peppol asks for the buyer's reference or an order reference.");
-  if (!state.deliveredAt && !state.period)
-    add("info", "details", "A delivery date or a service period is recommended.");
-  if (!state.buyer.endpointId && state.direction === "OUTGOING")
+  if (!state.deliveredAt && !state.period) {
+    if (german)
+      add("warning", "details", "German invoices say when the service was delivered: add a delivery date or a period.");
+    else add("info", "details", "A delivery date or a service period is recommended.");
+  }
+  if (!german && !state.buyer.endpointId && state.direction === "OUTGOING")
     add("info", "parties", "Without the buyer's Peppol address the invoice cannot be sent over Peppol.");
   const notPeppol = [...state.attachments, ...state.lines.flatMap((l) => l.attachments)].filter(
     (a) => !PEPPOL_ATTACHMENT_TYPES.has(a.mimeType),
   );
-  if (notPeppol.length)
+  if (!german && notPeppol.length)
     add(
       "info",
       "attachments",
@@ -389,7 +423,7 @@ export function invoiceChecks(state: InvoiceState): Check[] {
   return out;
 }
 
-/** What blocks issuing: the errors. */
-export function blockers(state: InvoiceState): Check[] {
-  return invoiceChecks(state).filter((c) => c.level === "error");
+/** What blocks issuing, and under the German rules the e-invoice download: the errors. */
+export function blockers(state: InvoiceState, rules?: EInvoiceRules): Check[] {
+  return invoiceChecks(state, rules).filter((c) => c.level === "error");
 }

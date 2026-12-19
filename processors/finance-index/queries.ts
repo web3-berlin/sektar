@@ -1186,6 +1186,7 @@ export const PARTY_FIELDS = [
   "region",
   "country",
   "vatId",
+  "taxNumber",
   "registrationId",
   "registrationScheme",
   "endpointId",

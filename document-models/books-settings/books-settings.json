@@ -13,8 +13,8 @@
       "changeLog": [],
       "state": {
         "global": {
-          "schema": "type BooksSettingsState {\n  \"The currency the books add up in (ISO 4217)\"\n  baseCurrency: String!\n  \"When the main currency last changed\"\n  baseCurrencyChangedAt: DateTime\n}",
-          "initialValue": "{\"baseCurrency\": \"EUR\", \"baseCurrencyChangedAt\": null}",
+          "schema": "enum EInvoiceMode {\n  AUTOMATIC\n  ALWAYS\n  OFF\n}\n\ntype BooksSettingsState {\n  \"The currency the books add up in (ISO 4217)\"\n  baseCurrency: String!\n  \"When the main currency last changed\"\n  baseCurrencyChangedAt: DateTime\n  \"When Sektar offers e-invoices; null means AUTOMATIC\"\n  eInvoices: EInvoiceMode\n}",
+          "initialValue": "{\"baseCurrency\": \"EUR\", \"baseCurrencyChangedAt\": null, \"eInvoices\": null}",
           "examples": []
         },
         "local": {
@@ -45,6 +45,24 @@
                   "template": ""
                 }
               ],
+              "examples": [],
+              "scope": "global"
+            }
+          ]
+        },
+        {
+          "id": "3fe264c3-68e9-4d65-96d6-de67027a7db7",
+          "name": "e_invoices",
+          "description": "When Sektar offers e-invoices",
+          "operations": [
+            {
+              "id": "c6baab5d-9faf-4414-9390-856d2758282b",
+              "name": "SET_E_INVOICE_MODE",
+              "description": "Choose when Sektar offers e-invoices",
+              "schema": "input SetEInvoiceModeInput {\n  mode: EInvoiceMode!\n}",
+              "template": "",
+              "reducer": "state.eInvoices = action.input.mode;",
+              "errors": [],
               "examples": [],
               "scope": "global"
             }

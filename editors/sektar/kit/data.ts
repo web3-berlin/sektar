@@ -27,7 +27,7 @@ import {
   type MatchKind,
   type TransactionCategory,
 } from "document-models/bank-account";
-import { actions as booksSettingsActions } from "document-models/books-settings";
+import { actions as booksSettingsActions, type EInvoiceMode } from "document-models/books-settings";
 import { actions as currencyPairActions } from "document-models/currency-pair";
 import {
   actions as contactActions,
@@ -846,6 +846,24 @@ export async function setBookCurrency(
     booksSettingsActions.setBaseCurrency({ currency, changedAt: now() }),
     id,
   );
+  return id;
+}
+
+/**
+ * Sets when Sektar offers e-invoices: automatically, always or never. The
+ * books' settings document is made the first time (`settingsId` is the one
+ * the finance index names, null while there is none). Resolves with its id.
+ */
+export async function setEInvoiceMode(
+  drive: DocumentDriveDocument,
+  settingsId: string | null,
+  mode: EInvoiceMode,
+): Promise<string> {
+  const id =
+    settingsId ??
+    (await addDocument(drive.header.id, "Books settings", DOC_TYPES.settings))
+      .id;
+  await dispatchActions(booksSettingsActions.setEInvoiceMode({ mode }), id);
   return id;
 }
 

@@ -21,7 +21,7 @@ import { cx } from "../../kit/ui.js";
 
 const fmtRate = (n: number) => String(Number(n.toFixed(6)));
 
-function PartyBlock({ title, party }: { title: string; party: InvoiceParty }) {
+function PartyBlock({ title, party, seller }: { title: string; party: InvoiceParty; seller?: boolean }) {
   const city = [party.postalCode, party.city].filter(Boolean).join(" ");
   return (
     <div className="sk-inv-paper__party">
@@ -32,6 +32,7 @@ function PartyBlock({ title, party }: { title: string; party: InvoiceParty }) {
       {(city || party.region) && <div>{[city, party.region].filter(Boolean).join(", ")}</div>}
       {party.country && <div>{regionName(party.country)}</div>}
       {party.vatId && <div className="sk-inv-paper__id">VAT {party.vatId}</div>}
+      {seller && party.taxNumber && <div className="sk-inv-paper__id">Tax No. {party.taxNumber}</div>}
       {party.registrationId && party.registrationId !== party.vatId && (
         <div className="sk-inv-paper__id">Company no. {party.registrationId}</div>
       )}
@@ -85,7 +86,7 @@ export function InvoicePaper({ state, className }: { state: InvoiceState; classN
       </header>
 
       <div className="sk-inv-paper__parties">
-        <PartyBlock title="From" party={state.seller} />
+        <PartyBlock title="From" party={state.seller} seller />
         <PartyBlock title={credit ? "Credited to" : "Bill to"} party={state.buyer} />
       </div>
 
