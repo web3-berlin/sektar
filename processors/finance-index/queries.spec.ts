@@ -26,6 +26,7 @@ import { up } from "./migrations.js";
 import { Fx } from "./fx.js";
 import { FinanceIndex } from "./processor.js";
 import {
+  accountsQuery,
   contactCountQuery,
   contactNamesQuery,
   contactsQuery,
@@ -46,6 +47,7 @@ import {
   loadCounts,
   loadMatchCandidates,
   loadTransaction,
+  loadWalletMatch,
   nextNumberFrom,
   type QueryRestriction,
   spendSince,
@@ -54,6 +56,7 @@ import {
   toExpenseCounts,
   toExpenseSpend,
   toExpenseRow,
+  toAccountRow,
   toOurParty,
   transactionsQuery,
 } from "./queries.js";
@@ -453,6 +456,7 @@ describe("match candidates", () => {
       ["INVOICE", "inv-1", 370],
     ]);
     expect(found[0].label).toBe("INV-2026-0012 · Acme");
+    expect(found.map((c) => c.contactId)).toEqual(["c-acme", "c-acme"]);
   });
 
   it("are bills and approved or submitted claims for money out", async () => {
@@ -462,6 +466,8 @@ describe("match candidates", () => {
       ["INVOICE", "bill-1", 80],
       ["EXPENSE", "exp-a", 40],
     ]);
+    // a claim has no contact; a bill names its seller's
+    expect(found.map((c) => c.contactId)).toEqual([null, "c-paper", null]);
   });
 });
 
@@ -886,5 +892,148 @@ describe("invoices from before the update", () => {
     const row = await oldDb.selectFrom("invoice_index").select("rates").where("document_id", "=", "old-usd").executeTakeFirst();
     expect(row?.rates).toBe("[\"edited\"]");
     vi.restoreAllMocks();
+  });
+});
+
+describe("wallet payments", () => {
+  const walletDb = base.withSchema("wallet_ns");
+  const PAYER = "0x2222222222222222222222222222222222222222";
+  const OTHER = "0x3333333333333333333333333333333333333333";
+  const OURS = "0x1111111111111111111111111111111111111111";
+  const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+  const open = (id: string, contactId: string, currency: string, gross: number, over: Partial<InvoiceRow> = {}) =>
+    invoice(id, { number: id.toUpperCase(), counterparty_contact_id: contactId, currency, gross, outstanding: gross, ...over });
+
+  beforeAll(async () => {
+    await base.schema.createSchema("wallet_ns").execute();
+    // A contact table from before paying addresses: the next start adds the column.
+    await sql`create table wallet_ns.contact_index (
+      document_id varchar(255) primary key, name text, kind varchar(16) not null, status varchar(16) not null,
+      email text, phone text, website text, vat_id text, registration_number text, street text, postal_code text,
+      city text, country text, payment_terms_days integer not null default 0, default_category varchar(32) not null,
+      tags text not null default '[]', search_text text not null default '', updated_at varchar(64) not null
+    )`.execute(base);
+    await sql`insert into wallet_ns.contact_index (document_id, kind, status, default_category, updated_at)
+      values ('c-old', 'CUSTOMER', 'ACTIVE', 'SALES', ${AT})`.execute(base);
+    // An account table from before wallet accounts: the next start adds the columns.
+    await sql`create table wallet_ns.account_index (
+      document_id varchar(255) primary key, name text, kind varchar(16) not null, institution text, iban_last4 varchar(8),
+      currency varchar(8) not null, opening_balance double precision not null default 0, balance double precision not null default 0,
+      tx_count integer not null default 0, new_count integer not null default 0, last_imported_at varchar(64), updated_at varchar(64) not null
+    )`.execute(base);
+    await sql`insert into wallet_ns.account_index (document_id, kind, currency, updated_at)
+      values ('acc-old', 'CURRENT', 'EUR', ${AT})`.execute(base);
+    await up(walletDb);
+
+    await walletDb
+      .insertInto("contact_index")
+      .values([
+        contact("A", "Alpha", { kind: "CUSTOMER", payingAddresses: [PAYER] }),
+        contact("B", "Beta", { kind: "CUSTOMER" }),
+        contact("C", "Gamma", { kind: "CUSTOMER", payingAddresses: [OTHER] }),
+        // archived: pays from the address no more
+        contact("Z", "Zeta", { kind: "CUSTOMER", status: "ARCHIVED", payingAddresses: [PAYER] }),
+      ])
+      .execute();
+    await walletDb
+      .insertInto("invoice_index")
+      .values([
+        open("inv-a", "A", "USD", 1500, { issued_at: "2026-11-05T00:00:00.000Z" }),
+        open("inv-b", "B", "USD", 900),
+        open("inv-a-eur", "A", "EUR", 1500),
+        open("inv-b-paid", "B", "USD", 900, { status: "PAID", outstanding: 0 }),
+        open("inv-c", "C", "USD", 1500),
+        open("inv-z", "Z", "USD", 1500),
+        open("bill-a", "A", "USD", 1500, { direction: "INCOMING" }),
+        open("cn-b", "B", "USD", 900, { kind: "CREDIT_NOTE" }),
+      ])
+      .execute();
+    await walletDb
+      .insertInto("account_index")
+      .values({
+        document_id: "wallet-usdc",
+        name: "Client wallet · USDC",
+        kind: "WALLET",
+        institution: null,
+        iban_last4: null,
+        currency: "USD",
+        opening_balance: 0,
+        balance: 1500,
+        tx_count: 1,
+        new_count: 1,
+        last_imported_at: null,
+        wallet_chain_id: 1,
+        wallet_address: OURS,
+        wallet_token_contract: USDC,
+        updated_at: AT,
+      })
+      .execute();
+    await walletDb
+      .insertInto("transaction_index")
+      .values(tx("w1", { account_id: "wallet-usdc", currency: "USD", amount: 1500, booked_at: "2026-11-02T10:00:00.000Z" }))
+      .execute();
+  });
+
+  it("finds who pays from an address and their open invoices", async () => {
+    const facts = await loadWalletMatch(walletDb, { addresses: [PAYER], contactIds: ["B"], currency: "USD" });
+    expect(facts.contacts).toEqual([{ id: "A", payingAddresses: [PAYER] }]);
+    expect(facts.ownAddresses).toEqual([OURS]);
+    expect(facts.invoices).toEqual([
+      { id: "inv-a", number: "INV-A", contactId: "A", currency: "USD", gross: 1500, outstanding: 1500, issuedAt: "2026-11-05T00:00:00.000Z" },
+      { id: "inv-b", number: "INV-B", contactId: "B", currency: "USD", gross: 900, outstanding: 900, issuedAt: null },
+    ]);
+    // an address in capitals is the same address
+    expect((await loadWalletMatch(walletDb, { addresses: [PAYER.replace("0x", "0X")], contactIds: [], currency: "usd" })).invoices.map((i) => i.id)).toEqual(["inv-a"]);
+    // nothing asked, nothing found but the books' own wallets
+    expect(await loadWalletMatch(walletDb, { addresses: [], contactIds: [], currency: "USD" })).toEqual({ contacts: [], invoices: [], ownAddresses: [OURS] });
+    // only what the caller may read
+    expect(await loadWalletMatch(walletDb, { addresses: [PAYER], contactIds: ["B"], currency: "USD" }, only(["B", "inv-b"]))).toEqual({
+      contacts: [],
+      invoices: [{ id: "inv-b", number: "INV-B", contactId: "B", currency: "USD", gross: 900, outstanding: 900, issuedAt: null }],
+      ownAddresses: [],
+    });
+  });
+
+  it("never offers a credit note as an invoice a payment settles", async () => {
+    const facts = await loadWalletMatch(walletDb, { addresses: [], contactIds: ["B"], currency: "USD" });
+    expect(facts.invoices.map((i) => i.id)).toEqual(["inv-b"]);
+  });
+
+  it("gives an account table from before wallet accounts the wallet columns, empty", async () => {
+    const row = await walletDb.selectFrom("account_index").selectAll().where("document_id", "=", "acc-old").executeTakeFirst();
+    expect(row).toMatchObject({ wallet_chain_id: null, wallet_address: null, wallet_token_contract: null });
+    expect((await accountsQuery(walletDb).execute()).map(toAccountRow).find((a) => a.id === "wallet-usdc")).toMatchObject({
+      kind: "WALLET",
+      walletChainId: 1,
+      walletAddress: OURS,
+      walletTokenContract: USDC,
+    });
+  });
+
+  it("gives a contact table from before paying addresses an empty list", async () => {
+    const row = await walletDb.selectFrom("contact_index").select("paying_addresses").where("document_id", "=", "c-old").executeTakeFirst();
+    expect(row?.paying_addresses).toBe("[]");
+  });
+
+  it("learns a contact's new paying address", async () => {
+    const index = new FinanceIndex("wallet_ns", {}, walletDb as never, "drive-wallet");
+    const op = (payingAddresses: string[] | null) =>
+      ({
+        operation: { id: "op", index: 1, skip: 0, timestampUtcMs: AT, hash: "", action: { id: "a", type: "ADD_PAYING_ADDRESS", scope: "global", input: {}, timestampUtcMs: AT } },
+        context: {
+          documentId: "D",
+          documentType: "sektar/contact",
+          scope: "global",
+          branch: "main",
+          resultingState: JSON.stringify({ ...contactUtils.createDocument().state.global, name: "Delta", payingAddresses }),
+        },
+      }) as never;
+    await index.onOperations([op(null)]);
+    await index.onOperations([op([OTHER])]);
+    expect((await loadWalletMatch(walletDb, { addresses: [OTHER], contactIds: [], currency: "USD" })).contacts.map((c) => c.id)).toEqual(["C", "D"]);
+  });
+
+  it("counts a wallet's currency from its first transfer", async () => {
+    expect(await loadCurrenciesInUse(walletDb)).toContainEqual({ currency: "USD", since: "2026-11-02" });
   });
 });

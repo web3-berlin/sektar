@@ -206,7 +206,11 @@ function TransactionsPage() {
             value: a.id,
             name: a.name ?? "Account",
             icon:
-              a.kind === "CREDIT_CARD" ? ("card" as const) : ("bank" as const),
+              a.kind === "CREDIT_CARD"
+                ? ("card" as const)
+                : a.kind === "WALLET"
+                  ? ("wallet" as const)
+                  : ("bank" as const),
             meta: `${money(a.balance, a.currency)} · ${ACCOUNT_KIND[accountKindOf(a.kind)]}${
               a.ibanLast4 ? ` …${a.ibanLast4}` : ""
             }`,

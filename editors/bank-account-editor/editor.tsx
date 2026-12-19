@@ -82,7 +82,13 @@ export default function Editor() {
           <header className="sk-row sk-row--between sk-row--wrap sk-row--start">
             <div className="sk-row sk-row--3">
               <IconTile
-                name={s.kind === "CREDIT_CARD" ? "card" : "bank"}
+                name={
+                  s.kind === "CREDIT_CARD"
+                    ? "card"
+                    : s.kind === "WALLET"
+                      ? "wallet"
+                      : "bank"
+                }
                 size="lg"
               />
               <div className="sk-stack sk-stack--2">

@@ -567,6 +567,7 @@ export class FinanceIndex extends RelationalDbProcessor<DB> {
             payment_terms_days: eb.ref("excluded.payment_terms_days"),
             default_category: eb.ref("excluded.default_category"),
             tags: eb.ref("excluded.tags"),
+            paying_addresses: eb.ref("excluded.paying_addresses"),
             search_text: eb.ref("excluded.search_text"),
             updated_at: eb.ref("excluded.updated_at"),
           })),
@@ -597,6 +598,9 @@ export class FinanceIndex extends RelationalDbProcessor<DB> {
           tx_count: eb.ref("excluded.tx_count"),
           new_count: eb.ref("excluded.new_count"),
           last_imported_at: eb.ref("excluded.last_imported_at"),
+          wallet_chain_id: eb.ref("excluded.wallet_chain_id"),
+          wallet_address: eb.ref("excluded.wallet_address"),
+          wallet_token_contract: eb.ref("excluded.wallet_token_contract"),
           updated_at: eb.ref("excluded.updated_at"),
         })),
       )

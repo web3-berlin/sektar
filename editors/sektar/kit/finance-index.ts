@@ -198,7 +198,7 @@ function useFinanceSource(drive: DocumentDriveDocument | undefined): {
 /* ---------------------------------------------------------------- wire */
 
 const INVOICE_FIELDS = `id direction kind status number counterpartyName counterpartyContactId subject firstLine currency issuedAt dueAt deliveredAt periodStart periodEnd createdAt gross outstanding bookGross bookOutstanding bookRateKnown overdue issuedCopyId issuedCopyRef lineCount linesMissingAttachments lastPaidAt updatedAt`;
-const ACCOUNT_FIELDS = `id name kind institution ibanLast4 currency openingBalance balance txCount newCount lastImportedAt lastBookedAt updatedAt`;
+const ACCOUNT_FIELDS = `id name kind institution ibanLast4 currency openingBalance balance txCount newCount lastImportedAt lastBookedAt walletChainId walletAddress walletTokenContract updatedAt`;
 const TRANSACTION_FIELDS = `id accountId bookedAt counterparty description reference category status amount currency contactId matchedDocumentId matchedKind importBatch`;
 
 const INVOICES_QUERY = `query ($d: String!, $dir: String, $v: FinanceInvoiceView, $q: String, $n: String, $o: Int, $l: Int) {
@@ -767,7 +767,7 @@ const TRANSACTION_QUERY = `query ($d: String!, $id: String!) {
 }`;
 
 const MATCH_QUERY = `query ($d: String!, $a: Float!) {
-  financeIndex { matchCandidates(driveId: $d, amount: $a) { kind id label amount distance } }
+  financeIndex { matchCandidates(driveId: $d, amount: $a) { kind id label amount distance contactId } }
 }`;
 
 const NUMBERS_QUERY = `query ($d: String!, $dir: String!) {

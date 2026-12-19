@@ -82,7 +82,7 @@ export const schema: DocumentNode = gql`
   type FinanceAccountRow {
     id: String!
     name: String
-    """CURRENT | SAVINGS | CREDIT_CARD"""
+    """CURRENT | SAVINGS | CREDIT_CARD | WALLET"""
     kind: String!
     institution: String
     ibanLast4: String
@@ -96,6 +96,12 @@ export const schema: DocumentNode = gql`
     lastImportedAt: String
     """When its latest transaction was booked; null without transactions."""
     lastBookedAt: String
+    """A WALLET account's chain; null for a bank account."""
+    walletChainId: Int
+    """The address a WALLET account watches, in lower case; null for a bank account."""
+    walletAddress: String
+    """The token contract a WALLET account watches, in lower case; null for a bank account."""
+    walletTokenContract: String
     updatedAt: String!
   }
 
@@ -360,6 +366,38 @@ export const schema: DocumentNode = gql`
     amount: Float!
     """How far the amount is from the transaction's."""
     distance: Float!
+    """The invoice's counterparty contact; null for a claim."""
+    contactId: String
+  }
+
+  """What a wallet sync matches its incoming transfers against."""
+  type FinanceWalletMatch {
+    """ACTIVE contacts paying from any of the addresses asked for."""
+    contacts: [FinanceWalletContact!]!
+    """OPEN sales invoices (no credit notes) in the currency asked for, of those contacts and the linked ones."""
+    invoices: [FinanceWalletInvoice!]!
+    """
+    The books' own wallets: every WALLET account's address, in lower case.
+    Money between them is your own, never a client's payment.
+    """
+    ownAddresses: [String!]!
+  }
+
+  type FinanceWalletContact {
+    id: String!
+    """In lower case."""
+    payingAddresses: [String!]!
+  }
+
+  type FinanceWalletInvoice {
+    id: String!
+    number: String
+    contactId: String
+    currency: String!
+    gross: Float!
+    outstanding: Float!
+    """When it was issued."""
+    issuedAt: String
   }
 
   """How many documents of each kind the books hold."""
@@ -484,6 +522,20 @@ export const schema: DocumentNode = gql`
     or awaiting approval. At most eight.
     """
     matchCandidates(driveId: String!, amount: Float!): [FinanceMatchCandidate!]!
+
+    """
+    Who pays from these addresses (ACTIVE contacts holding any of them), the
+    OPEN sales invoices in \`currency\` of those contacts and of
+    \`contactIds\`, and the books' own wallet addresses: what a wallet sync
+    matches an incoming transfer against.
+    At most 500 addresses and 500 contacts: more is refused, not cut short.
+    """
+    walletMatch(
+      driveId: String!
+      addresses: [String!]!
+      contactIds: [String!]!
+      currency: String!
+    ): FinanceWalletMatch!
 
     """How many accounts, invoices, claims and contacts the books hold."""
     counts(driveId: String!): FinanceCounts!

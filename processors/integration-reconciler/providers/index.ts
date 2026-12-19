@@ -1,5 +1,6 @@
 import type { IntegrationState } from "document-models/integration";
 import { distyra } from "./distyra.js";
+import { etherscan } from "./etherscan.js";
 import { gmail } from "./gmail.js";
 import { googleCalendar } from "./google-calendar.js";
 import type { ProviderAdapter } from "./types.js";
@@ -15,6 +16,7 @@ export const PROVIDERS: readonly ProviderAdapter[] = [
   googleCalendar,
   gmail,
   distyra,
+  etherscan,
 ];
 
 export function providerFor(state: IntegrationState): ProviderAdapter | null {

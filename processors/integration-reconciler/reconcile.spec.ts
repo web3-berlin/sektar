@@ -69,6 +69,8 @@ function world(
   >();
   let reactorConnection: string | null = "reactor-conn";
   let mailDrive: string | null = "mail-drive";
+  /** Drives not on this computer yet, by slug */
+  const missingDrives = new Set<string>();
   const health = new Map<string, RuntimeHealth>();
   /** An older workflow model: SET_MANAGED_BY is refused */
   let refuseManaged = false;
@@ -186,7 +188,13 @@ function world(
     newId: () => `id-${++n}`,
     findReactorConnection: () => Promise.resolve(reactorConnection),
     drive: (slug: string) =>
-      Promise.resolve(slug === "mail" ? mailDrive : `${slug}-drive`),
+      Promise.resolve(
+        slug === "mail"
+          ? mailDrive
+          : missingDrives.has(slug)
+            ? null
+            : `${slug}-drive`,
+      ),
     readWorkflow: (id) => {
       const w = workflows.get(id);
       return Promise.resolve(w ? { ...w } : null);
@@ -270,6 +278,10 @@ function world(
     },
     mailDriveIs: (id: string | null) => {
       mailDrive = id;
+    },
+    driveMissing: (slug: string, missing = true) => {
+      if (missing) missingDrives.add(slug);
+      else missingDrives.delete(slug);
     },
     health,
     queues,
@@ -1085,6 +1097,67 @@ describe("an integration on a connection it is given (Distyra)", () => {
     await w.pass();
     expect(w.writes).toEqual(["delete integration"]);
     expect(w.connections.has("distyra-key")).toBe(true);
+  });
+});
+
+describe("a crypto wallet on an Etherscan key it is given", () => {
+  // A made-up wallet with its USDC account
+  const WALLET = "eip155:1:0x1111111111111111111111111111111111111111";
+
+  it("waits for the Business drive, then syncs each account with the key and the reactor", async () => {
+    const { actions } = await import("document-models/integration/v1");
+    const w = world("READ", [
+      actions.initialize({ kind: "TRANSACTIONS", provider: "etherscan" }),
+      actions.setConnection({ connectionId: "etherscan-key" }),
+      actions.setTransactionsSource({
+        bankConnectionId: WALLET,
+        accounts: [
+          {
+            accountId: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+            accountKey: `${WALLET}:USDC`,
+            bankAccountId: "wallet-usdc",
+            label: "USDC",
+          },
+        ],
+      }),
+      actions.setLiveInterval({ value: 1, unit: "HOURS" }),
+    ]);
+    w.connections.set("etherscan-key", {
+      status: "OK",
+      signedIn: true,
+      scopes: [],
+      config: {},
+    });
+    w.driveMissing("sektar");
+    await w.pass();
+    expect(w.doc.state.global.check?.issues).toEqual([
+      expect.objectContaining({
+        code: "NO_SEKTAR_DRIVE",
+        message:
+          "The Business drive the wallet's accounts are in is not on this computer yet",
+      }),
+    ]);
+    expect(w.doc.state.global.resources.liveWorkflowId).toBeFalsy();
+
+    w.driveMissing("sektar", false);
+    await w.pass();
+    const s = w.doc.state.global;
+    expect(s.check?.issues).toEqual([]);
+    const live = w.workflows.get(s.resources.liveWorkflowId!)!;
+    expect(live).toMatchObject({
+      status: "ENABLED",
+      triggerName: "schedule",
+      triggerConfig: { mode: "interval", unit: "hours", every: 1 },
+    });
+    const step = live.actions.find((a) => a.type === "ADD_STEP")!;
+    expect(step.input).toMatchObject({
+      key: "sync_1",
+      actionName: "sync-wallet",
+      connectionId: "etherscan-key",
+      reactorConnectionId: "reactor-conn",
+      config: { bankAccountId: "wallet-usdc", driveId: "sektar-drive" },
+    });
+    expect(s.resources.backfillWorkflowId).toBeNull();
   });
 });
 

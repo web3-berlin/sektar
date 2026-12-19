@@ -49,10 +49,11 @@ export interface ProviderAdapter {
    */
   expectedAccount?(state: IntegrationState): string | null;
   /**
-   * The slug of the drive it files documents into ("mail", "calendar"): no
-   * workflow is built while it is missing
+   * The slug of the drive it files documents into ("mail", "calendar"), or
+   * whose documents it writes to ("sektar", the Business drive): no workflow
+   * is built while it is missing
    */
-  drive?: "mail" | "calendar";
+  drive?: "mail" | "calendar" | "sektar";
   /** Seconds between backfill slices; absent: no backfill */
   backfillPollSeconds?: number;
   /** One backfill slice, for backfills the reconciler adds (a gap) */

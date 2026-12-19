@@ -6,6 +6,10 @@
  * Design: workspace/integrations-design.md; pilot: calendar-integration-pilot.md.
  */
 import type { QueueProgress } from "../../backfills/progress.js";
+import {
+  STABLECOINS,
+  type Stablecoin,
+} from "../../../pieces/etherscan/lib/tokens.js";
 import { ago } from "./folder-sync.js";
 import type { TriggerState } from "./workflow-runtime.js";
 import {
@@ -92,6 +96,10 @@ export type ProviderInfo = {
   badge: string;
   /** The tile's letter or icon; no brand marks */
   mark: string;
+  /** The tile's icon when it has no letter; absent: the kind's */
+  icon?: IconName;
+  /** The integration's default name, when provider and kind make none */
+  name?: string;
   available: boolean;
 };
 
@@ -121,6 +129,17 @@ export const PROVIDERS: readonly ProviderInfo[] = [
     lead: "Open banking",
     badge: "Every 6 hours",
     mark: "D",
+    available: true,
+  },
+  {
+    id: "etherscan",
+    kind: "TRANSACTIONS",
+    label: "Crypto wallet",
+    lead: "Stablecoins on Ethereum",
+    badge: "Every hour",
+    mark: "",
+    icon: "wallet",
+    name: "Crypto wallet",
     available: true,
   },
   {
@@ -175,6 +194,15 @@ const ACCESS: Record<string, AccessOption[]> = {
       can: ["See your accounts and their transactions"],
       cannot: ["Move money or change anything at the bank"],
       permission: "Distyra: account information (PSD2)",
+    },
+  ],
+  etherscan: [
+    {
+      access: "READ",
+      label: "Watch only",
+      can: ["See USDC, USDT, DAI and EURC transfers in and out of the address"],
+      cannot: ["Move funds or sign anything: Sektar never has your keys"],
+      permission: "Etherscan: public chain data, with your API key",
     },
   ],
   gmail: [
@@ -238,6 +266,12 @@ export type CreateChoices = {
   bankName?: string;
   /** Bank transactions: the accounts to bring in */
   accounts?: BankAccountChoice[];
+  /** A crypto wallet: its address, the tokens to bring in, and the clients who pay from it */
+  wallet?: {
+    address: string;
+    tokens: Stablecoin["symbol"][];
+    contactIds: string[];
+  };
 };
 
 /** The intervals the "Check every" select offers. */
@@ -277,8 +311,18 @@ export function defaultChoices(
     name: defaultName(kind, provider),
     access: "READ",
     live: true,
-    every: KIND_COPY[kind]?.every ?? { value: 5, unit: "MINUTES" },
+    every: copyFor(kind, provider).every,
     history: { kind: "since", date: defaultSince(now) },
+    // Every token, no clients yet
+    ...(provider === "etherscan"
+      ? {
+          wallet: {
+            address: "",
+            tokens: STABLECOINS.map((t) => t.symbol),
+            contactIds: [],
+          },
+        }
+      : {}),
   };
 }
 
@@ -345,6 +389,32 @@ export const KIND_COPY: Partial<Record<IntegrationKind, KindCopy>> = {
   },
 };
 
+/** What a provider says differently from its kind's copy. */
+export const PROVIDER_COPY: Partial<Record<string, Partial<KindCopy>>> = {
+  etherscan: {
+    sourceLabel: "Tokens",
+    sourceMeta: "The stablecoins you pick, each onto an account in Sektar",
+    liveMeta: "New transfers",
+    thing: "your wallet",
+    // A key allows 100,000 calls a day: checking every hour is no burden
+    every: { value: 1, unit: "HOURS" },
+    intervals: [
+      { value: 15, unit: "MINUTES", label: "15 minutes" },
+      { value: 1, unit: "HOURS", label: "hour" },
+      { value: 6, unit: "HOURS", label: "6 hours" },
+      { value: 1, unit: "DAYS", label: "day" },
+    ],
+  },
+};
+
+/** The create flow's copy for a kind, as its provider says it. */
+export function copyFor(kind: IntegrationKind, provider: string): KindCopy {
+  return {
+    ...(KIND_COPY[kind] ?? KIND_COPY.CALENDAR!),
+    ...PROVIDER_COPY[provider],
+  };
+}
+
 /** One bank account the create flow brings in, and the Sektar bank account it goes onto. */
 export type BankAccountChoice = {
   accountId: string;
@@ -362,7 +432,9 @@ export type BankAccountChoice = {
 export function defaultName(kind: IntegrationKind, provider: string): string {
   const p = providerInfo(provider);
   const k = kindInfo(kind);
-  return [p?.label, k?.label].filter(Boolean).join(" ") || "Integration";
+  return (
+    p?.name || [p?.label, k?.label].filter(Boolean).join(" ") || "Integration"
+  );
 }
 
 const startOfDayUtc = (d: Date) =>
