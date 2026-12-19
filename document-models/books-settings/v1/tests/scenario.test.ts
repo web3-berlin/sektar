@@ -17,6 +17,8 @@ describe("books settings", () => {
       baseCurrency: "EUR",
       baseCurrencyChangedAt: null,
       eInvoices: null,
+      vatCountry: null,
+      vatRates: null,
     });
   });
 
@@ -30,6 +32,8 @@ describe("books settings", () => {
       baseCurrency: "USD",
       baseCurrencyChangedAt: T,
       eInvoices: null,
+      vatCountry: null,
+      vatRates: null,
     });
   });
 

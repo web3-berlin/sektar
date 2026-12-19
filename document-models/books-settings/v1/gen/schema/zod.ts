@@ -6,6 +6,7 @@ import type {
   EInvoiceMode,
   SetBaseCurrencyInput,
   SetEInvoiceModeInput,
+  SetVatInput,
 } from "./types.js";
 
 type Properties<T> = Required<{
@@ -31,6 +32,8 @@ export function BooksSettingsStateSchema(): z.ZodObject<
     baseCurrency: z.string(),
     baseCurrencyChangedAt: z.iso.datetime().nullish(),
     eInvoices: EInvoiceModeSchema.nullish(),
+    vatCountry: z.string().nullish(),
+    vatRates: z.array(z.number()).nullish(),
   });
 }
 
@@ -48,5 +51,12 @@ export function SetEInvoiceModeInputSchema(): z.ZodObject<
 > {
   return z.object({
     mode: EInvoiceModeSchema,
+  });
+}
+
+export function SetVatInputSchema(): z.ZodObject<Properties<SetVatInput>> {
+  return z.object({
+    country: z.string(),
+    rates: z.array(z.number()).nullish(),
   });
 }

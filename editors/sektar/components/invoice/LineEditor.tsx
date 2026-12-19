@@ -23,6 +23,8 @@ import { fileKind } from "../../kit/files.js";
 import { fmtDate, fromDateInput, money, toDateInput } from "../../kit/format.js";
 import { attachFile, describeFile, fmtNumber, parseNumber, unitLabel, UNITS, VAT_CATEGORIES, vatLabel } from "../../kit/invoice.js";
 import { Menu } from "../../kit/menu.js";
+import { useVatProfile } from "../../kit/use-vat-profile.js";
+import { newLineVat, rateOptions } from "../../kit/vat.js";
 import { Badge, Button, cx, Field, Icon, Input, Modal, Select, Textarea } from "../../kit/ui.js";
 import { FileTypeTile } from "../FilePreview.js";
 
@@ -30,12 +32,10 @@ import { FileTypeTile } from "../FilePreview.js";
 type Dispatch = (action: InvoiceAction | InvoiceAction[]) => void;
 
 const CATEGORIES = ["Consultancy", "Software", "Hosting", "Travel", "Hotel", "Restaurant", "Hardware", "Office", "Training", "Subcontracting"];
-const RATES = [21, 12, 6];
 
-/** The VAT a new line starts with: the last line's, else 21 %. */
-function lastVat(state: InvoiceState): { vatCategory: VatCategory; vatRate: number } {
-  const last = state.lines.at(-1);
-  return last ? { vatCategory: last.vatCategory, vatRate: last.vatRate } : { vatCategory: "STANDARD", vatRate: 21 };
+/** The VAT a new line starts with: the last line's, else the standard rate. */
+function lastVat(state: InvoiceState, standard: number): { vatCategory: VatCategory; vatRate: number } {
+  return newLineVat(state.lines.at(-1), standard);
 }
 
 /** The currency re-billed costs usually come in: the VAT currency, else the invoice's. */
@@ -62,6 +62,7 @@ export function LineList({
   onShowAttachment: (id: string) => void;
 }) {
   const client = useAttachments();
+  const profile = useVatProfile();
   const [editing, setEditing] = useState<InvoiceLine | "new" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export function LineList({
   /** One re-billed line per receipt, the receipt on it; amounts to fill in. */
   const rebill = (files: File[]) => {
     if (!client || !files.length) return;
-    const vat = lastVat(state);
+    const vat = lastVat(state, profile.standard);
     const currency = costCurrency(state);
     run(`Adding ${files.length === 1 ? files[0].name : `${files.length} receipts`}…`, async () => {
       for (const file of files) {
@@ -384,8 +385,8 @@ type Draft = {
   originalRate: string;
 };
 
-function toDraft(state: InvoiceState, line: InvoiceLine | null): Draft {
-  const vat = line ?? lastVat(state);
+function toDraft(state: InvoiceState, line: InvoiceLine | null, standard: number): Draft {
+  const vat = line ?? lastVat(state, standard);
   return {
     description: line?.description ?? "",
     note: line?.note ?? "",
@@ -418,7 +419,8 @@ function LineModal({
   onSave: (action: InvoiceAction) => void;
   onRemove?: () => void;
 }) {
-  const [d, setD] = useState<Draft>(() => toDraft(state, line));
+  const profile = useVatProfile();
+  const [d, setD] = useState<Draft>(() => toDraft(state, line, profile.standard));
   // The period and the note are seldom needed: folded unless the line has them.
   const [more, setMore] = useState(() => !!(line?.note || line?.period));
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setD((prev) => ({ ...prev, [key]: value }));
@@ -595,7 +597,7 @@ function LineModal({
           {d.vatCategory === "STANDARD" ? (
             <Field label="Rate">
               <span className="sk-inv-rates">
-                {RATES.map((r) => (
+                {rateOptions(profile.rates, line?.vatCategory === "STANDARD" ? line.vatRate : null).map((r) => (
                   <button
                     key={r}
                     type="button"

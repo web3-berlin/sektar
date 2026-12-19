@@ -13,8 +13,8 @@
       "changeLog": [],
       "state": {
         "global": {
-          "schema": "enum EInvoiceMode {\n  AUTOMATIC\n  ALWAYS\n  OFF\n}\n\ntype BooksSettingsState {\n  \"The currency the books add up in (ISO 4217)\"\n  baseCurrency: String!\n  \"When the main currency last changed\"\n  baseCurrencyChangedAt: DateTime\n  \"When Sektar offers e-invoices; null means AUTOMATIC\"\n  eInvoices: EInvoiceMode\n}",
-          "initialValue": "{\"baseCurrency\": \"EUR\", \"baseCurrencyChangedAt\": null, \"eInvoices\": null}",
+          "schema": "enum EInvoiceMode {\n  AUTOMATIC\n  ALWAYS\n  OFF\n}\n\ntype BooksSettingsState {\n  \"The currency the books add up in (ISO 4217)\"\n  baseCurrency: String!\n  \"When the main currency last changed\"\n  baseCurrencyChangedAt: DateTime\n  \"When Sektar offers e-invoices; null means AUTOMATIC\"\n  eInvoices: EInvoiceMode\n  \"ISO 3166-1 alpha-2 country whose VAT rules the books follow; null means BE\"\n  vatCountry: String\n  \"The VAT rates offered, the standard rate first; null means the country's rates\"\n  vatRates: [Float!]\n}",
+          "initialValue": "{\"baseCurrency\": \"EUR\", \"baseCurrencyChangedAt\": null, \"eInvoices\": null, \"vatCountry\": null, \"vatRates\": null}",
           "examples": []
         },
         "local": {
@@ -63,6 +63,39 @@
               "template": "",
               "reducer": "state.eInvoices = action.input.mode;",
               "errors": [],
+              "examples": [],
+              "scope": "global"
+            }
+          ]
+        },
+        {
+          "id": "7a1c5e0e-3b52-4f0c-9d0e-5d2f6f6a1b01",
+          "name": "vat",
+          "description": "The country whose VAT rules the books follow",
+          "operations": [
+            {
+              "id": "0b8f2f4c-6c1d-4a57-8c6e-2a9d4b7e3c11",
+              "name": "SET_VAT",
+              "description": "Choose the VAT country and the rates offered",
+              "schema": "input SetVatInput {\n  country: String!\n  rates: [Float!]\n}",
+              "template": "",
+              "reducer": "const country = action.input.country.trim().toUpperCase();\nif (!/^[A-Z]{2}$/.test(country))\n  throw new InvalidVatCountryError(\n    `\"${action.input.country}\" is not a two-letter country code`,\n  );\nconst rates = action.input.rates ?? null;\nif (\n  rates &&\n  (rates.length === 0 ||\n    new Set(rates).size !== rates.length ||\n    rates.some((rate) => !Number.isFinite(rate) || rate < 0 || rate >= 100))\n)\n  throw new InvalidVatRatesError(\n    \"The VAT rates must be one or more different numbers from 0 up to 100\",\n  );\nstate.vatCountry = country;\nstate.vatRates = rates;",
+              "errors": [
+                {
+                  "id": "e3c1a9d2-5b7f-4e86-a1d4-9c0b2f6d7a21",
+                  "code": "INVALID_VAT_COUNTRY",
+                  "name": "InvalidVatCountryError",
+                  "description": "The country is not a two-letter ISO 3166-1 code",
+                  "template": ""
+                },
+                {
+                  "id": "f4d2b0e3-6c8a-4f97-b2e5-0d1c3a7e8b32",
+                  "code": "INVALID_VAT_RATES",
+                  "name": "InvalidVatRatesError",
+                  "description": "The VAT rates are empty, repeated or outside 0 to 100",
+                  "template": ""
+                }
+              ],
               "examples": [],
               "scope": "global"
             }

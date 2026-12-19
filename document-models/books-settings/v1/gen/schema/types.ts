@@ -69,6 +69,10 @@ export type BooksSettingsState = {
   baseCurrencyChangedAt: Maybe<Scalars["DateTime"]["output"]>;
   /** When Sektar offers e-invoices; null means AUTOMATIC */
   eInvoices: Maybe<EInvoiceMode>;
+  /** ISO 3166-1 alpha-2 country whose VAT rules the books follow; null means BE */
+  vatCountry: Maybe<Scalars["String"]["output"]>;
+  /** The VAT rates offered, the standard rate first; null means the country's rates */
+  vatRates: Maybe<Array<Scalars["Float"]["output"]>>;
 };
 
 export type EInvoiceMode = "ALWAYS" | "AUTOMATIC" | "OFF";
@@ -80,4 +84,9 @@ export type SetBaseCurrencyInput = {
 
 export type SetEInvoiceModeInput = {
   mode: EInvoiceMode;
+};
+
+export type SetVatInput = {
+  country: Scalars["String"]["input"];
+  rates?: InputMaybe<Array<Scalars["Float"]["input"]>>;
 };

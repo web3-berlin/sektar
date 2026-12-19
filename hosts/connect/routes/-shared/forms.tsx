@@ -33,6 +33,12 @@ import {
   toDateInput,
 } from "../../../../editors/sektar/kit/format.js";
 import { useUserName } from "../../../../editors/sektar/kit/user-name.js";
+import { useVatProfile } from "../../../../editors/sektar/kit/use-vat-profile.js";
+import {
+  lineRate,
+  rateOptions,
+  vatFromGross,
+} from "../../../../editors/sektar/kit/vat.js";
 import {
   Button,
   Field,
@@ -61,23 +67,26 @@ export function NewInvoicePanel({
   const contacts = useContactOptions(drive);
   const [direction, setDirection] = useState<InvoiceDirection>(initial);
   const us = useLatestOurParty(direction, drive);
+  const profile = useVatProfile();
   const [contactId, setContactId] = useState("");
   const [name, setName] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<NewInvoiceLine[]>([
-    { description: "", quantity: 1, unitPrice: 0, vatRate: 21 },
-  ]);
+  // A line's rate is null until one is picked: the standard rate, whenever
+  // the books' settings arrive.
+  const [lines, setLines] = useState<
+    (Omit<NewInvoiceLine, "vatRate"> & { vatRate: number | null })[]
+  >([{ description: "", quantity: 1, unitPrice: 0, vatRate: null }]);
   const [busy, setBusy] = useState(false);
   const contact = contacts.find((c) => c.id === contactId);
   const partyName = contact?.name ?? name;
   const valid =
     partyName.trim() &&
     lines.some((l) => l.description.trim() && l.quantity > 0);
-  const total = lines.reduce(
-    (s, l) => s + l.quantity * l.unitPrice * (1 + l.vatRate / 100),
-    0,
-  );
+  const total = lines.reduce((s, l) => {
+    const rate = lineRate(l.vatRate, profile.standard);
+    return s + l.quantity * l.unitPrice * (1 + rate / 100);
+  }, 0);
   const pool = contacts.filter((c) =>
     direction === "OUTGOING" ? c.kind !== "SUPPLIER" : c.kind !== "CUSTOMER",
   );
@@ -93,7 +102,11 @@ export function NewInvoicePanel({
       notes: notes.trim() || null,
       lines: lines
         .filter((l) => l.description.trim() && l.quantity > 0)
-        .map((l) => ({ ...l, description: l.description.trim() })),
+        .map((l) => ({
+          ...l,
+          description: l.description.trim(),
+          vatRate: lineRate(l.vatRate, profile.standard),
+        })),
     })
       .then(onCreated)
       .finally(() => setBusy(false));
@@ -210,7 +223,7 @@ export function NewInvoicePanel({
               }
             />
             <Select
-              value={line.vatRate}
+              value={lineRate(line.vatRate, profile.standard)}
               style={{ width: 80 }}
               aria-label="VAT"
               onChange={(e) =>
@@ -221,9 +234,14 @@ export function NewInvoicePanel({
                 )
               }
             >
-              <option value={21}>21%</option>
-              <option value={9}>9%</option>
-              <option value={0}>0%</option>
+              {rateOptions(
+                rateOptions(profile.rates, 0),
+                lineRate(line.vatRate, profile.standard),
+              ).map((r) => (
+                <option key={r} value={r}>
+                  {r}%
+                </option>
+              ))}
             </Select>
             <Button
               variant="ghost"
@@ -243,7 +261,7 @@ export function NewInvoicePanel({
             onClick={() =>
               setLines([
                 ...lines,
-                { description: "", quantity: 1, unitPrice: 0, vatRate: 21 },
+                { description: "", quantity: 1, unitPrice: 0, vatRate: null },
               ])
             }
           >
@@ -275,6 +293,7 @@ export function NewExpensePanel({
 }) {
   const [title, setTitle] = useState("");
   const userName = useUserName();
+  const profile = useVatProfile();
   const [submitter, setSubmitter] = useState(userName);
   const [items, setItems] = useState<
     (Omit<NewExpenseItem, "spentAt"> & { date: string })[]
@@ -319,8 +338,7 @@ export function NewExpensePanel({
                     ...i,
                     merchant: i.merchant.trim(),
                     spentAt: fromDateInput(date),
-                    vatAmount:
-                      Math.round(((i.amount * 0.21) / 1.21) * 100) / 100,
+                    vatAmount: vatFromGross(i.amount, profile.standard),
                   })),
               })
                 .then(onCreated)

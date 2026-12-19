@@ -32,6 +32,10 @@ type BooksSettingsState {
   baseCurrencyChangedAt: DateTime
   "When Sektar offers e-invoices; null means AUTOMATIC"
   eInvoices: EInvoiceMode
+  "ISO 3166-1 alpha-2 country whose VAT rules the books follow; null means BE"
+  vatCountry: String
+  "The VAT rates offered, the standard rate first; null means the country's rates"
+  vatRates: [Float!]
 }
 
 # currency
@@ -45,4 +49,11 @@ input SetBaseCurrencyInput {
 
 input SetEInvoiceModeInput {
   mode: EInvoiceMode!
+}
+
+# vat
+
+input SetVatInput {
+  country: String!
+  rates: [Float!]
 }

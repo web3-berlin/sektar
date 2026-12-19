@@ -48,31 +48,6 @@ export function vatLabel(line: Pick<InvoiceLine, "vatCategory" | "vatRate">): st
   return line.vatCategory === "STANDARD" ? `${line.vatRate} %` : vatCategory(line.vatCategory).short;
 }
 
-/** The legal mentions that usually go with a category (BT-120 text, BT-121 VATEX code). */
-export const VATEX_PRESETS: Record<VatCategory, readonly { code: string; text: string }[]> = {
-  STANDARD: [],
-  ZERO_RATED: [],
-  EXEMPT: [
-    { code: "VATEX-EU-132", text: "Exempt based on article 132 of Council Directive 2006/112/EC" },
-    { code: "VATEX-EU-79-C", text: "Exempt based on article 79, point c of Council Directive 2006/112/EC: repayment of expenditure incurred in the name and for the account of the customer" },
-    { code: "", text: "Vrijgesteld van btw, art. 44 W.btw" },
-  ],
-  REVERSE_CHARGE: [
-    { code: "VATEX-EU-AE", text: "Reverse charge" },
-    { code: "VATEX-EU-AE", text: "BTW verlegd / VAT reverse charge" },
-    { code: "VATEX-EU-AE", text: "Autoliquidation / reverse charge, art. 196 Council Directive 2006/112/EC" },
-  ],
-  INTRA_COMMUNITY: [
-    { code: "VATEX-EU-IC", text: "Intra-Community supply" },
-    { code: "VATEX-EU-IC", text: "Vrijstelling btw, art. 39bis W.btw" },
-  ],
-  EXPORT: [{ code: "VATEX-EU-G", text: "Export outside the EU" }],
-  OUTSIDE_SCOPE: [
-    { code: "VATEX-EU-O", text: "Not subject to VAT" },
-    { code: "VATEX-EU-O", text: "Services outside the scope of Belgian VAT, art. 21 §2 W.btw" },
-  ],
-};
-
 /* --------------------------------------------------------------- payment */
 
 export const PAYMENT_MEANS: readonly { code: string; label: string }[] = [

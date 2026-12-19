@@ -14,7 +14,13 @@ import type {
 import { utils } from "./utils.js";
 
 export function defaultGlobalState(): BooksSettingsGlobalState {
-  return { baseCurrency: "EUR", baseCurrencyChangedAt: null, eInvoices: null };
+  return {
+    baseCurrency: "EUR",
+    baseCurrencyChangedAt: null,
+    eInvoices: null,
+    vatCountry: null,
+    vatRates: null,
+  };
 }
 
 export function defaultLocalState(): BooksSettingsLocalState {

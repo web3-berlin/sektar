@@ -4,10 +4,13 @@
  */
 import type { BooksSettingsCurrencyAction } from "./currency/actions.js";
 import type { BooksSettingsEInvoicesAction } from "./e-invoices/actions.js";
+import type { BooksSettingsVatAction } from "./vat/actions.js";
 
 export * from "./currency/actions.js";
 export * from "./e-invoices/actions.js";
+export * from "./vat/actions.js";
 
 export type BooksSettingsAction =
   | BooksSettingsCurrencyAction
-  | BooksSettingsEInvoicesAction;
+  | BooksSettingsEInvoicesAction
+  | BooksSettingsVatAction;

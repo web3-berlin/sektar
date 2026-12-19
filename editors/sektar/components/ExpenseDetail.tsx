@@ -30,6 +30,8 @@ import {
   plural,
 } from "../kit/format.js";
 import { COMPANY } from "../kit/seed.js";
+import { useVatProfile } from "../kit/use-vat-profile.js";
+import { vatFromGross } from "../kit/vat.js";
 import {
   Avatar,
   Badge,
@@ -305,6 +307,7 @@ function AddItemForm({
   reportId: string;
   currency: string;
 }) {
+  const profile = useVatProfile();
   const [spentAt, setSpentAt] = useState(toDateInput(new Date().toISOString()));
   const [merchant, setMerchant] = useState("");
   const [category, setCategory] = useState<TransactionCategory>("TRAVEL");
@@ -323,7 +326,7 @@ function AddItemForm({
           merchant: merchant.trim(),
           category,
           amount: Number(amount),
-          vatAmount: Math.round(((Number(amount) * 0.21) / 1.21) * 100) / 100,
+          vatAmount: vatFromGross(Number(amount), profile.standard),
           paidWith,
           note: note.trim() || null,
         });

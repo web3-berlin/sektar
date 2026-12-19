@@ -28,6 +28,8 @@ export const initialGlobalState: BooksSettingsGlobalState = {
   baseCurrency: "EUR",
   baseCurrencyChangedAt: null,
   eInvoices: null,
+  vatCountry: null,
+  vatRates: null,
 };
 export const initialLocalState: BooksSettingsLocalState = {};
 

@@ -828,6 +828,56 @@ export { generateId };
 
 /* ------------------------------------------------- currency and rates */
 
+/** By drive: the books' settings document a first write is creating. */
+const settingsCreates = new Map<string, Promise<string>>();
+/** By drive: the books' settings document a first write made. */
+const settingsCreated = new Map<string, string>();
+const settingsCreatedListeners = new Set<() => void>();
+
+/**
+ * The books' settings document to write to: `settingsId` (the one the
+ * finance index names), else the one a first write is creating or made.
+ * Every setter and every tab shares that one create, so the books get one
+ * settings document however many writes start before the index names it.
+ */
+export function booksSettingsId(
+  drive: DocumentDriveDocument,
+  settingsId: string | null,
+): Promise<string> {
+  if (settingsId) return Promise.resolve(settingsId);
+  const driveId = drive.header.id;
+  let pending = settingsCreates.get(driveId);
+  if (!pending) {
+    pending = addDocument(driveId, "Books settings", DOC_TYPES.settings).then(
+      ({ id }) => {
+        settingsCreated.set(driveId, id);
+        for (const listener of settingsCreatedListeners) listener();
+        return id;
+      },
+      (err: unknown) => {
+        // Nothing was made: the next write tries again.
+        settingsCreates.delete(driveId);
+        throw err;
+      },
+    );
+    settingsCreates.set(driveId, pending);
+  }
+  return pending;
+}
+
+/** The books' settings document a first write made in this session, null if none. */
+export function createdBooksSettingsId(driveId: string | undefined): string | null {
+  return (driveId && settingsCreated.get(driveId)) || null;
+}
+
+/** Calls `listener` when a first write has made the books' settings document. */
+export function onBooksSettingsCreated(listener: () => void): () => void {
+  settingsCreatedListeners.add(listener);
+  return () => {
+    settingsCreatedListeners.delete(listener);
+  };
+}
+
 /**
  * Sets the main currency of the books: every total is shown in it. The
  * books' settings document is made the first time (`settingsId` is the one
@@ -838,10 +888,7 @@ export async function setBookCurrency(
   settingsId: string | null,
   currency: string,
 ): Promise<string> {
-  const id =
-    settingsId ??
-    (await addDocument(drive.header.id, "Books settings", DOC_TYPES.settings))
-      .id;
+  const id = await booksSettingsId(drive, settingsId);
   await dispatchActions(
     booksSettingsActions.setBaseCurrency({ currency, changedAt: now() }),
     id,
@@ -859,11 +906,25 @@ export async function setEInvoiceMode(
   settingsId: string | null,
   mode: EInvoiceMode,
 ): Promise<string> {
-  const id =
-    settingsId ??
-    (await addDocument(drive.header.id, "Books settings", DOC_TYPES.settings))
-      .id;
+  const id = await booksSettingsId(drive, settingsId);
   await dispatchActions(booksSettingsActions.setEInvoiceMode({ mode }), id);
+  return id;
+}
+
+/**
+ * Sets the country whose VAT rules the books follow and the rates offered
+ * (null: the country's own). The books' settings document is made the first
+ * time (`settingsId` is the one the finance index names, null while there is
+ * none). Resolves with its id.
+ */
+export async function setVat(
+  drive: DocumentDriveDocument,
+  settingsId: string | null,
+  country: string,
+  rates: number[] | null,
+): Promise<string> {
+  const id = await booksSettingsId(drive, settingsId);
+  await dispatchActions(booksSettingsActions.setVat({ country, rates }), id);
   return id;
 }
 

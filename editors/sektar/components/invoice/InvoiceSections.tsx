@@ -31,9 +31,9 @@ import {
   PAYMENT_MEANS,
   roleLabel,
   vatCategory,
-  VATEX_PRESETS,
 } from "../../kit/invoice.js";
 import { Menu } from "../../kit/menu.js";
+import { useVatProfile } from "../../kit/use-vat-profile.js";
 import { Button, cx, Field, Input, Modal, Segmented, Select, Textarea } from "../../kit/ui.js";
 import { FileTypeTile } from "../FilePreview.js";
 import { DateField, ReadField, TextField } from "./fields.js";
@@ -472,7 +472,7 @@ export function VatSection({ state, dispatch, locked }: { state: InvoiceState; d
 
 function ReasonEditor({ category, state, dispatch, locked }: { category: VatCategory; state: InvoiceState; dispatch: Dispatch; locked: boolean }) {
   const reason = state.vatReasons.find((r) => r.category === category);
-  const presets = VATEX_PRESETS[category];
+  const presets = useVatProfile().mentions(category);
   const [text, setText] = useState(reason?.text ?? "");
   const [code, setCode] = useState(reason?.code ?? "");
   const dirty = (text.trim() || null) !== (reason?.text ?? null) || (code.trim() || null) !== (reason?.code ?? null);
