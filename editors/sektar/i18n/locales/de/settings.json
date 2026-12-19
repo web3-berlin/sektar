@@ -1,0 +1,78 @@
+{
+  "tabs": {
+    "language": "Sprache",
+    "currency": "Währung",
+    "vat": "USt.",
+    "eInvoices": "E-Rechnungen",
+    "workflows": "Workflows",
+    "backfills": "Backfills"
+  },
+  "loading": "Buchhaltung wird geladen…",
+  "drive": {
+    "opening": "{{label}} wird geöffnet…",
+    "connecting": "Verbindung wird hergestellt…"
+  },
+  "language": {
+    "title": "Sprache",
+    "label": "Sprache von Sektar",
+    "hint": "Datum und Zahlen richten sich danach. Dieser Browser merkt sich Ihre Wahl.",
+    "failed": "Die Sprache konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
+  "eInvoices": {
+    "title": "E-Rechnungen",
+    "automatic": "Automatisch",
+    "automaticText": "Sektar bietet E-Rechnungen für jede ausgehende Rechnung an und macht sie zwischen deutschen Unternehmen zur Hauptaktion.",
+    "always": "Immer",
+    "alwaysText": "Die E-Rechnung ist bei jeder ausgehenden Rechnung die Hauptaktion.",
+    "off": "Aus",
+    "offText": "Sektar zeigt keine Aktionen für E-Rechnungen."
+  },
+  "vat": {
+    "title": "USt.",
+    "country": "Land",
+    "rates": "Steuersätze",
+    "ratesHint": "Trennen Sie die Steuersätze mit Kommas; der erste ist der Regelsteuersatz.",
+    "useCountryRates": "Steuersätze des Landes verwenden",
+    "errors": {
+      "notARate": "„{{value}}“ ist kein Steuersatz: Verwenden Sie Zahlen von 0 bis unter 100, etwa 19, 7",
+      "duplicate": "Jeder Steuersatz darf nur einmal vorkommen"
+    }
+  },
+  "currency": {
+    "main": {
+      "title": "Hauptwährung",
+      "intro": "Jede Summe in Sektar wird in dieser Währung angezeigt. Konten, Rechnungen und Auslagen behalten ihre eigene; nur die Summen werden umgerechnet."
+    },
+    "rates": {
+      "title": "Wechselkurse",
+      "intro": "Tageskurse der Europäischen Zentralbank, automatisch abgerufen für jede Währung, die Ihre Konten, Rechnungen und Auslagen verwenden. Kontostände nutzen den neuesten Kurs; Ein- und Ausgänge den Kurs des Buchungstags.",
+      "missingTitle": "Noch keine Kurse für {{currencies}}",
+      "missingBody_one": "Beträge in dieser Währung bleiben in den Summen unberücksichtigt, bis ein Kurs vorliegt. Das dauert einen Moment und braucht eine Verbindung; für eine Währung, die keine Zentralbank notiert, müssen Sie den Kurs von Hand eintragen.",
+      "missingBody_other": "Beträge in diesen Währungen bleiben in den Summen unberücksichtigt, bis ein Kurs vorliegt. Das dauert einen Moment und braucht eine Verbindung; für eine Währung, die keine Zentralbank notiert, müssen Sie den Kurs von Hand eintragen.",
+      "nothingTitle": "Nichts umzurechnen",
+      "nothingBody": "Alle Buchungen sind in {{currency}}."
+    },
+    "accounts": {
+      "title": "Kontowährungen",
+      "intro": "Die Währung jedes Kontos, wie die Bank sie gemeldet hat. Zeigt ein Konto die falsche an (meldet eine Bank keine, wird EUR verwendet), korrigieren Sie sie hier: Die Beträge bleiben unverändert, die Summen rechnen sie aus der richtigen Währung um.",
+      "fallbackName": "Konto",
+      "selectLabel": "Währung von {{name}}",
+      "selectLabelFallback": "Währung des Kontos",
+      "changeTitle": "Dieses Konto von {{from}} auf {{to}} ändern?",
+      "changeButton": "Auf {{to}} ändern",
+      "changeBody": "Der Kontostand lautet dann {{to}} statt {{from}}. Es wird nichts umgerechnet: Verwenden Sie dies nur, wenn das Konto unter der falschen Währung geführt wurde."
+    },
+    "pair": {
+      "to": "{{base}} in {{quote}}",
+      "unknownSource": "Unbekannte Quelle",
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tage",
+      "noRate": "Noch kein Kurs",
+      "setRate": "Kurs festlegen",
+      "day": "Tag",
+      "rateField": "1 {{base}} in {{quote}}",
+      "enterRate": "Geben Sie einen Kurs über null ein",
+      "pickDay": "Wählen Sie einen Tag"
+    }
+  }
+}

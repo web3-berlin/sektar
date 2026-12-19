@@ -1,0 +1,54 @@
+{
+  "actions": {
+    "cancel": "Abbrechen",
+    "print": "Drucken",
+    "save": "Speichern"
+  },
+  "nav": {
+    "settings": "Einstellungen",
+    "search": "Suche",
+    "closeSearch": "Suche schließen",
+    "closeMenu": "Menü schließen",
+    "connectBank": "Bank verbinden",
+    "toggleSidebar": "Seitenleiste ein- oder ausblenden"
+  },
+  "relative": {
+    "today": "heute",
+    "tomorrow": "morgen",
+    "yesterday": "gestern",
+    "inDays_other": "in {{count}} Tagen",
+    "daysAgo_other": "vor {{count}} Tagen"
+  },
+  "products": {
+    "productivity": {
+      "name": "Produktivitätszentrale",
+      "lead": "E-Mail, Kalender, Aufgaben und Projekte für das ganze Team an einem Ort."
+    },
+    "finance": {
+      "name": "Finanzverwaltung",
+      "lead": "Die Finanzen des Unternehmens erfassen, planen und automatisieren."
+    },
+    "travel": {
+      "name": "Geschäftsreisen",
+      "lead": "Jede Reise an einem Ort: Anlass, Ziel, Anreise und Kosten."
+    },
+    "labels": {
+      "welcome": "Willkommen",
+      "mail": "E-Mail",
+      "calendar": "Kalender",
+      "contacts": "Kontakte",
+      "files": "Dateien",
+      "workflows": "Workflows",
+      "integrations": "Integrationen",
+      "backfills": "Backfills",
+      "dashboard": "Dashboard",
+      "transactions": "Transaktionen",
+      "invoices": "Rechnungen",
+      "expenses": "Ausgaben",
+      "overview": "Übersicht",
+      "businessDrive": "Firmenlaufwerk",
+      "trips": "Reisen"
+    }
+  },
+  "connecting": "Verbindung wird hergestellt…"
+}

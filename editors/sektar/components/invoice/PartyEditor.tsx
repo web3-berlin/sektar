@@ -9,11 +9,13 @@ import {
   type SetBuyerInput,
 } from "document-models/invoice";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   partyFromContactRow,
   useContactOptions,
   useLatestOurParty,
 } from "../../kit/finance-index.js";
+import { currentLanguage } from "../../i18n/index.js";
 import { SCHEMES } from "../../kit/invoice.js";
 import { Button, cx, Field, Icon, Input, Modal, Select } from "../../kit/ui.js";
 
@@ -24,7 +26,7 @@ const COUNTRIES = ["BE", "NL", "LU", "FR", "DE", "DK", "CH", "GB", "IE", "ES", "
 
 function regionName(code: string): string {
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames([currentLanguage()], { type: "region" }).of(code) ?? code;
   } catch {
     return code;
   }
@@ -48,11 +50,12 @@ export function PartyCards({
   locked: boolean;
   flagged: { seller: boolean; buyer: boolean };
 }) {
+  const { t } = useTranslation("invoice");
   const [editing, setEditing] = useState<"seller" | "buyer" | null>(null);
   const outgoing = state.direction === "OUTGOING";
   const cards = [
-    { key: "seller" as const, title: "From", party: state.seller, ours: outgoing },
-    { key: "buyer" as const, title: state.kind === "CREDIT_NOTE" ? "Credited to" : "Bill to", party: state.buyer, ours: !outgoing },
+    { key: "seller" as const, title: t("party.from"), party: state.seller, ours: outgoing },
+    { key: "buyer" as const, title: state.kind === "CREDIT_NOTE" ? t("party.creditedTo") : t("party.billTo"), party: state.buyer, ours: !outgoing },
   ];
   return (
     <div className="sk-inv-parties">
@@ -88,19 +91,20 @@ export function PartyCards({
  * the invoice carries for them. Nothing to edit here; the editor does that.
  */
 export function PartyDetails({ role, party, ours }: { role: string; party: InvoiceParty; ours: boolean }) {
+  const { t } = useTranslation("invoice");
   const ids: [string, string | null][] = [
-    ["VAT number", party.vatId ?? null],
-    ["Tax number", party.taxNumber ?? null],
-    ["Registration", party.registrationId ? `${party.registrationScheme ? `${party.registrationScheme}: ` : ""}${party.registrationId}` : null],
-    ["Peppol address", party.endpointId ? `${party.endpointScheme ? `${party.endpointScheme}:` : ""}${party.endpointId}` : null],
-    ["Email", party.email ?? null],
-    ["Phone", party.phone ?? null],
+    [t("party.vatNumber"), party.vatId ?? null],
+    [t("party.taxNumber"), party.taxNumber ?? null],
+    [t("party.registration"), party.registrationId ? `${party.registrationScheme ? `${party.registrationScheme}: ` : ""}${party.registrationId}` : null],
+    [t("party.peppolAddress"), party.endpointId ? `${party.endpointScheme ? `${party.endpointScheme}:` : ""}${party.endpointId}` : null],
+    [t("party.email"), party.email ?? null],
+    [t("party.phone"), party.phone ?? null],
   ];
   return (
     <div className="sk-inv-partyview">
       <div className="sk-inv-party__top">
         <span className="sk-eyebrow">{role}</span>
-        {ours && <span className="sk-inv-party__ours">You</span>}
+        {ours && <span className="sk-inv-party__ours">{t("party.ours")}</span>}
       </div>
       {party.name ? (
         <>
@@ -120,7 +124,7 @@ export function PartyDetails({ role, party, ours }: { role: string; party: Invoi
           </dl>
         </>
       ) : (
-        <p className="sk-small sk-text-muted">Not filled in on this invoice.</p>
+        <p className="sk-small sk-text-muted">{t("party.notFilled")}</p>
       )}
     </div>
   );
@@ -141,19 +145,20 @@ function PartyCard({
   flagged: boolean;
   onEdit: () => void;
 }) {
+  const { t } = useTranslation("invoice");
   const empty = !party.name;
   const body = (
     <>
       <span className="sk-inv-party__top">
         <span className="sk-eyebrow">{title}</span>
-        {ours && <span className="sk-inv-party__ours">You</span>}
-        {flagged && <span className="sk-inv-flag" title="Something to check here">!</span>}
+        {ours && <span className="sk-inv-party__ours">{t("party.ours")}</span>}
+        {flagged && <span className="sk-inv-flag" title={t("party.check")}>!</span>}
         {!locked && <Icon name="chevron-right" className="sk-inv-party__go" />}
       </span>
       {empty ? (
         <span className="sk-inv-party__empty">
           <Icon name="plus-circle" />
-          {ours ? "Add your company details" : "Add who this is for"}
+          {ours ? t("party.addOurs") : t("party.addTheirs")}
         </span>
       ) : (
         <>
@@ -164,12 +169,11 @@ function PartyCard({
             </span>
           ))}
           <span className="sk-inv-party__ids">
-            {party.vatId && <span>VAT {party.vatId}</span>}
-            {party.registrationId && party.registrationId !== party.vatId && <span>No. {party.registrationId}</span>}
+            {party.vatId && <span>{t("party.vatShort", { id: party.vatId })}</span>}
+            {party.registrationId && party.registrationId !== party.vatId && <span>{t("party.noShort", { id: party.registrationId })}</span>}
             {party.endpointId && (
-              <span title="Peppol address">
-                Peppol {party.endpointScheme ? `${party.endpointScheme}:` : ""}
-                {party.endpointId}
+              <span title={t("party.peppolAddress")}>
+                {t("party.peppolShort", { id: `${party.endpointScheme ? `${party.endpointScheme}:` : ""}${party.endpointId}` })}
               </span>
             )}
           </span>
@@ -197,6 +201,8 @@ function PartyModal({
   onClose: () => void;
   onSave: (patch: SetBuyerInput) => void;
 }) {
+  const { t } = useTranslation("invoice");
+  const { t: common } = useTranslation("common");
   const current = state[which];
   const ours = (which === "seller") === (state.direction === "OUTGOING");
   const [draft, setDraft] = useState<Record<PartyKey, string>>(() => toDraft(current));
@@ -224,22 +230,22 @@ function PartyModal({
 
   return (
     <Modal
-      title={ours ? "Your company on this invoice" : which === "buyer" ? "Who this invoice is for" : "Who sent this bill"}
+      title={ours ? t("party.modalOurs") : which === "buyer" ? t("party.modalBuyer") : t("party.modalSeller")}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {common("actions.cancel")}
           </Button>
           <Button variant="primary" onClick={save}>
-            Save
+            {common("actions.save")}
           </Button>
         </>
       }
     >
       <div className="sk-inv-form sk-inv-party-form">
         {!ours && pool.length > 0 && (
-          <Field label="From a contact" hint="Copies the contact's details onto the invoice" className="sk-inv-form__wide">
+          <Field label={t("party.fromContact")} hint={t("party.fromContactHint")} className="sk-inv-form__wide">
             <Select
               value={draft.contactId}
               onChange={(e) => {
@@ -248,10 +254,10 @@ function PartyModal({
                 else setDraft((d) => ({ ...d, contactId: "" }));
               }}
             >
-              <option value="">Not linked to a contact</option>
+              <option value="">{t("party.noContact")}</option>
               {pool.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name ?? "Unnamed contact"}
+                  {c.name ?? t("party.unnamedContact")}
                 </option>
               ))}
             </Select>
@@ -259,34 +265,34 @@ function PartyModal({
         )}
         {ours && last && (
           <div className="sk-inv-form__wide sk-inv-hintbar">
-            <span className="sk-small">Your details as on your last invoice: {last.name}</span>
+            <span className="sk-small">{t("party.lastInvoice", { name: last.name })}</span>
             <Button size="sm" variant="soft" onClick={() => fill(last)}>
-              Use them
+              {t("party.useThem")}
             </Button>
           </div>
         )}
-        <Field label="Name" required className="sk-inv-form__wide">
-          <Input value={draft.name} onChange={set("name")} placeholder="Company or person" autoFocus />
+        <Field label={t("party.name")} required className="sk-inv-form__wide">
+          <Input value={draft.name} onChange={set("name")} placeholder={t("party.namePlaceholder")} autoFocus />
         </Field>
-        <Field label="Street">
+        <Field label={t("party.street")}>
           <Input value={draft.street} onChange={set("street")} />
         </Field>
-        <Field label="Address line 2">
+        <Field label={t("party.street2")}>
           <Input value={draft.additionalStreet} onChange={set("additionalStreet")} />
         </Field>
         <div className="sk-inv-form__pair">
-          <Field label="Postal code">
+          <Field label={t("party.postalCode")}>
             <Input value={draft.postalCode} onChange={set("postalCode")} />
           </Field>
-          <Field label="City">
+          <Field label={t("party.city")}>
             <Input value={draft.city} onChange={set("city")} />
           </Field>
         </div>
         <div className="sk-inv-form__pair">
-          <Field label="Region">
+          <Field label={t("party.region")}>
             <Input value={draft.region} onChange={set("region")} />
           </Field>
-          <Field label="Country" required hint="Two letters: BE, CH, DK…">
+          <Field label={t("party.country")} required hint={t("party.countryHint")}>
             <Input
               value={draft.country}
               onChange={set("country")}
@@ -303,34 +309,34 @@ function PartyModal({
             </option>
           ))}
         </datalist>
-        <Field label="VAT number" hint="With the country prefix, e.g. BE0545965488">
+        <Field label={t("party.vatNumber")} hint={t("party.vatHint")}>
           <Input value={draft.vatId} onChange={set("vatId")} />
         </Field>
         {which === "seller" && (draft.country.trim().toUpperCase() === "DE" || draft.taxNumber) && (
-          <Field label="Tax number" hint={ours ? "Your Steuernummer, when you have no VAT number" : undefined}>
+          <Field label={t("party.taxNumber")} hint={ours ? t("party.taxHint") : undefined}>
             <Input value={draft.taxNumber} onChange={set("taxNumber")} />
           </Field>
         )}
         <div className="sk-inv-form__pair">
-          <Field label="Company number">
+          <Field label={t("party.companyNumber")}>
             <Input value={draft.registrationId} onChange={set("registrationId")} />
           </Field>
-          <Field label="Number scheme">
+          <Field label={t("party.numberScheme")}>
             <SchemeSelect value={draft.registrationScheme} onChange={set("registrationScheme")} />
           </Field>
         </div>
         <div className="sk-inv-form__pair">
-          <Field label="Peppol address" hint="Where Peppol delivers the invoice">
+          <Field label={t("party.peppolAddress")} hint={t("party.peppolHint")}>
             <Input value={draft.endpointId} onChange={set("endpointId")} placeholder={draft.registrationId || undefined} />
           </Field>
-          <Field label="Address scheme">
+          <Field label={t("party.addressScheme")}>
             <SchemeSelect value={draft.endpointScheme} onChange={set("endpointScheme")} />
           </Field>
         </div>
-        <Field label="Email">
+        <Field label={t("party.email")}>
           <Input type="email" value={draft.email} onChange={set("email")} />
         </Field>
-        <Field label="Phone">
+        <Field label={t("party.phone")}>
           <Input value={draft.phone} onChange={set("phone")} />
         </Field>
       </div>
@@ -339,10 +345,11 @@ function PartyModal({
 }
 
 function SchemeSelect({ value, onChange }: { value: string; onChange: (e: { target: { value: string } }) => void }) {
+  const { t } = useTranslation("invoice");
   const known = SCHEMES.some((s) => s.code === value);
   return (
     <Select value={value} onChange={onChange}>
-      <option value="">None</option>
+      <option value="">{t("party.none")}</option>
       {!known && value && <option value={value}>{value}</option>}
       {SCHEMES.map((s) => (
         <option key={s.code} value={s.code}>

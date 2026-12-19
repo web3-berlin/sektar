@@ -3,6 +3,7 @@
 import { useAttachments } from "@powerhousedao/reactor-browser";
 import type { InvoiceDocument } from "document-models/invoice";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { eInvoiceButtons } from "../../kit/einvoice/download-button.js";
 import { downloadEInvoice, downloadEInvoiceXml } from "../../kit/einvoice/download.js";
 import { eInvoiceRequirement } from "../../kit/einvoice/requirement.js";
@@ -11,6 +12,8 @@ import { downloadInvoiceBundle, printInvoice } from "../../kit/invoice-print.js"
 import { Button } from "../../kit/ui.js";
 
 export function SendActions({ doc, size }: { doc: InvoiceDocument; size?: "sm" }) {
+  const { t } = useTranslation("invoice");
+  const { t: common } = useTranslation("common");
   const client = useAttachments();
   const s = doc.state.global;
   const { mode } = useEInvoiceMode();
@@ -28,10 +31,10 @@ export function SendActions({ doc, size }: { doc: InvoiceDocument; size?: "sm" }
         variant="secondary"
         size={size}
         icon="invoice"
-        title={s.status === "DRAFT" ? "Print the draft (marked DRAFT), or save it as a PDF" : "Print the invoice, or save it as a PDF to send"}
+        title={s.status === "DRAFT" ? t("send.printDraft") : t("send.printInvoice")}
         onClick={() => void printInvoice(doc)}
       >
-        Print
+        {common("actions.print")}
       </Button>
       {eInvoice.show && (
         <>
@@ -40,7 +43,7 @@ export function SendActions({ doc, size }: { doc: InvoiceDocument; size?: "sm" }
             size={size}
             icon="download"
             disabled={eInvoice.disabled || building}
-            title={eInvoice.title ?? "The invoice as a PDF with the e-invoice data inside (ZUGFeRD)"}
+            title={eInvoice.title ?? t("send.downloadTitle")}
             onClick={() => {
               setError(null);
               setBuilding(true);
@@ -49,13 +52,13 @@ export function SendActions({ doc, size }: { doc: InvoiceDocument; size?: "sm" }
                 .finally(() => setBuilding(false));
             }}
           >
-            {building ? "Building…" : "Download e-invoice"}
+            {building ? t("send.building") : t("send.download")}
           </Button>
           <Button
             variant="ghost"
             size={size}
             disabled={eInvoice.disabled}
-            title={eInvoice.title ?? "Only the e-invoice data, as an XML file"}
+            title={eInvoice.title ?? t("send.xmlTitle")}
             onClick={() => {
               setError(null);
               try {
@@ -65,7 +68,7 @@ export function SendActions({ doc, size }: { doc: InvoiceDocument; size?: "sm" }
               }
             }}
           >
-            XML only
+            {t("send.xmlOnly")}
           </Button>
           {eInvoice.note && <span className="sk-small sk-text-muted">{eInvoice.note}</span>}
         </>
@@ -76,7 +79,7 @@ export function SendActions({ doc, size }: { doc: InvoiceDocument; size?: "sm" }
           size={size}
           icon="download"
           disabled={!client || busy}
-          title="Every receipt and supporting document behind the invoice, in one zip"
+          title={t("send.bundleTitle")}
           onClick={() => {
             if (!client) return;
             setBusy(true);
@@ -86,7 +89,7 @@ export function SendActions({ doc, size }: { doc: InvoiceDocument; size?: "sm" }
               .finally(() => setBusy(false));
           }}
         >
-          {busy ? "Bundling…" : `Receipts (${files}) .zip`}
+          {busy ? t("send.bundling") : t("send.receipts", { count: files })}
         </Button>
       )}
       {error && <span className="sk-small sk-text-danger">{error}</span>}

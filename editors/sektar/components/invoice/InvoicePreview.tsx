@@ -2,6 +2,7 @@
 // the document it links to, or the link itself; then what it is.
 import type { InvoiceAttachment } from "document-models/invoice";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { bytes } from "../../kit/files.js";
 import { fmtDate } from "../../kit/format.js";
 import { roleLabel } from "../../kit/invoice.js";
@@ -21,8 +22,9 @@ export function FilePreviewFrame({
   /** Under the file name in the toolbar, e.g. the supplier's reference */
   subtitle?: ReactNode;
 }) {
+  const { t } = useTranslation("invoice");
   const role = <Badge tone="outline">{roleLabel(a.role)}</Badge>;
-  const details = [a.description, a.mimeType, bytes(a.sizeBytes), `added ${fmtDate(a.addedAt)}`].filter(Boolean).join(" · ");
+  const details = [a.description, a.mimeType, bytes(a.sizeBytes), t("docs.added", { date: fmtDate(a.addedAt) })].filter(Boolean).join(" · ");
   // Named by a picker: the role in the toolbar (where the name was), the details still at the bottom.
   const toolbarRole = named && a.ref;
   return (

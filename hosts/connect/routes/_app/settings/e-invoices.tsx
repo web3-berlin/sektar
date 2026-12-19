@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { EInvoiceMode } from "document-models/books-settings";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   setEInvoiceMode,
   useSektarDrive,
@@ -12,43 +13,49 @@ import {
   Field,
   Select,
 } from "../../../../../editors/sektar/kit/ui.js";
+import { t as translate } from "../../../../../editors/sektar/i18n/index.js";
 
 // A tab of the settings page: when Sektar offers e-invoices.
 export const Route = createFileRoute("/_app/settings/e-invoices")({
-  staticData: { settings: { label: "E-invoices", order: 55 } },
+  staticData: {
+    settings: {
+      // Read when the tab is drawn, so it follows the language.
+      get label() {
+        return translate("tabs.eInvoices", { ns: "settings" });
+      },
+      order: 55,
+    },
+  },
   component: EInvoiceSettings,
 });
 
 const CHOICES: { value: EInvoiceMode; label: string; text: string }[] = [
   {
     value: "AUTOMATIC",
-    label: "Automatic",
-    text: "Sektar offers e-invoices for every outgoing invoice and makes them the main action between German businesses.",
+    label: "eInvoices.automatic",
+    text: "eInvoices.automaticText",
   },
-  {
-    value: "ALWAYS",
-    label: "Always",
-    text: "The e-invoice is the main action on every outgoing invoice.",
-  },
-  { value: "OFF", label: "Off", text: "Sektar shows no e-invoice actions." },
+  { value: "ALWAYS", label: "eInvoices.always", text: "eInvoices.alwaysText" },
+  { value: "OFF", label: "eInvoices.off", text: "eInvoices.offText" },
 ];
 
 function EInvoiceSettings() {
+  const { t } = useTranslation("settings");
   const drive = useSektarDrive();
   const { mode, settingsId, loading } = useEInvoiceMode();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!drive || loading)
-    return <p className="sk-small sk-text-muted">Loading the books…</p>;
+    return <p className="sk-small sk-text-muted">{t("loading")}</p>;
   const current = mode ?? "AUTOMATIC";
 
   return (
     <div className="sk-stack sk-stack--6">
-      <Card title="E-invoices">
+      <Card title={t("eInvoices.title")}>
         <div className="sk-stack sk-stack--4">
           {error && <Alert tone="danger">{error}</Alert>}
-          <Field label="E-invoices" style={{ maxWidth: 240 }}>
+          <Field label={t("eInvoices.title")} style={{ maxWidth: 240 }}>
             <Select
               value={current}
               disabled={busy}
@@ -65,7 +72,7 @@ function EInvoiceSettings() {
             >
               {CHOICES.map((c) => (
                 <option key={c.value} value={c.value}>
-                  {c.label}
+                  {t(c.label)}
                 </option>
               ))}
             </Select>
@@ -73,7 +80,7 @@ function EInvoiceSettings() {
           <ul className="sk-stack sk-stack--2 sk-small sk-text-secondary">
             {CHOICES.map((c) => (
               <li key={c.value}>
-                <b>{c.label}:</b> {c.text}
+                <b>{t(c.label)}:</b> {t(c.text)}
               </li>
             ))}
           </ul>

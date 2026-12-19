@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   correctAccountCurrency,
   setBookCurrency,
@@ -25,19 +26,32 @@ import {
   Input,
   Select,
 } from "../../../../../editors/sektar/kit/ui.js";
+import {
+  appNumberLocale,
+  t as translate,
+} from "../../../../../editors/sektar/i18n/index.js";
 
 // A tab of the settings page: the main currency of the books, and the
 // exchange rates that convert every other currency into it.
 export const Route = createFileRoute("/_app/settings/currency")({
-  staticData: { settings: { label: "Currency", order: 50 } },
+  staticData: {
+    settings: {
+      // Read when the tab is drawn, so it follows the language.
+      get label() {
+        return translate("tabs.currency", { ns: "settings" });
+      },
+      order: 50,
+    },
+  },
   component: CurrencySettings,
 });
 
 /** Up to six significant decimals: a rate is not money. */
 const fmtRate = (rate: number) =>
-  new Intl.NumberFormat("en-IE", { maximumFractionDigits: 6 }).format(rate);
+  new Intl.NumberFormat(appNumberLocale(), { maximumFractionDigits: 6 }).format(rate);
 
 function CurrencySettings() {
+  const { t } = useTranslation("settings");
   const drive = useSektarDrive();
   const settings = useBookSettings(drive);
   const books = useCurrencyBooks(drive);
@@ -46,7 +60,7 @@ function CurrencySettings() {
   const accounts = useAccountRows(drive);
 
   if (!drive || !settings || !books) {
-    return <p className="sk-small sk-text-muted">Loading the books…</p>;
+    return <p className="sk-small sk-text-muted">{t("loading")}</p>;
   }
   const bookCurrency = settings.bookCurrency;
   const options = [...new Set([bookCurrency, ...CURRENCIES, ...books.inUse.map((c) => c.currency)])];
@@ -63,13 +77,12 @@ function CurrencySettings() {
 
   return (
     <div className="sk-stack sk-stack--6">
-      <Card title="Main currency">
+      <Card title={t("currency.main.title")}>
         <div className="sk-stack sk-stack--4">
           <p className="sk-small sk-text-secondary">
-            Every total in Sektar is shown in this currency. Accounts, invoices
-            and claims keep their own; only the totals are converted.
+            {t("currency.main.intro")}
           </p>
-          <Field label="Main currency" style={{ maxWidth: 240 }}>
+          <Field label={t("currency.main.title")} style={{ maxWidth: 240 }}>
             <Select
               value={bookCurrency}
               disabled={busy}
@@ -90,26 +103,25 @@ function CurrencySettings() {
         </div>
       </Card>
 
-      <Card title="Exchange rates">
+      <Card title={t("currency.rates.title")}>
         <div className="sk-stack sk-stack--4">
           <p className="sk-small sk-text-secondary">
-            Daily rates from the European Central Bank, fetched automatically
-            for every currency your accounts, invoices and claims use. Balances
-            use the latest rate; money in and out uses the rate of the day it
-            was booked.
+            {t("currency.rates.intro")}
           </p>
           {error && <Alert tone="danger">{error}</Alert>}
           {missing.length > 0 && (
-            <Alert tone="warning" title={`No rates yet for ${missing.join(", ")}`}>
-              Amounts in {missing.length === 1 ? "this currency" : "these currencies"} are
-              left out of the totals until a rate arrives. That takes a moment
-              and needs a connection; a currency no central bank quotes needs a
-              rate set by hand.
+            <Alert
+              tone="warning"
+              title={t("currency.rates.missingTitle", {
+                currencies: missing.join(", "),
+              })}
+            >
+              {t("currency.rates.missingBody", { count: missing.length })}
             </Alert>
           )}
           {pairs.length === 0 && missing.length === 0 ? (
-            <EmptyState icon="growth" title="Nothing to convert">
-              Everything in the books is in {bookCurrency}.
+            <EmptyState icon="growth" title={t("currency.rates.nothingTitle")}>
+              {t("currency.rates.nothingBody", { currency: bookCurrency })}
             </EmptyState>
           ) : (
             <ul className="sk-list sk-list--divided">
@@ -122,13 +134,10 @@ function CurrencySettings() {
       </Card>
 
       {accounts.length > 0 && (
-        <Card title="Account currencies">
+        <Card title={t("currency.accounts.title")}>
           <div className="sk-stack sk-stack--4">
             <p className="sk-small sk-text-secondary">
-              The currency each account is in, as the bank reported it. If an
-              account shows the wrong one (a bank that reports none is filed in
-              EUR), correct it here: the amounts stay exactly as they are, and
-              the totals convert them from the right currency.
+              {t("currency.accounts.intro")}
             </p>
             <ul className="sk-list sk-list--divided">
               {accounts.map((a) => (
@@ -149,6 +158,7 @@ function AccountCurrencyItem({
   account: AccountRow;
   options: string[];
 }) {
+  const { t } = useTranslation("settings");
   // The currency picked and not yet confirmed: a correction changes what
   // every amount of the account means, so it is never one stray click.
   const [picked, setPicked] = useState<string | null>(null);
@@ -172,7 +182,7 @@ function AccountCurrencyItem({
     <li className="sk-stack sk-stack--3" style={{ padding: "var(--sk-space-3) 0" }}>
       <div className="sk-row sk-row--4" style={{ justifyContent: "space-between" }}>
         <div>
-          <div className="sk-weight-medium">{account.name ?? "Account"}</div>
+          <div className="sk-weight-medium">{account.name ?? t("currency.accounts.fallbackName")}</div>
           <div className="sk-caption sk-tabular">
             {[account.institution, money(account.balance, account.currency)]
               .filter(Boolean)
@@ -180,7 +190,11 @@ function AccountCurrencyItem({
           </div>
         </div>
         <Select
-          aria-label={`Currency of ${account.name ?? "the account"}`}
+          aria-label={
+            account.name
+              ? t("currency.accounts.selectLabel", { name: account.name })
+              : t("currency.accounts.selectLabelFallback")
+          }
           style={{ width: 120 }}
           value={picked ?? account.currency}
           disabled={busy}
@@ -198,21 +212,25 @@ function AccountCurrencyItem({
       {picked && (
         <Alert
           tone="warning"
-          title={`Change this account from ${account.currency} to ${picked}?`}
+          title={t("currency.accounts.changeTitle", {
+            from: account.currency,
+            to: picked,
+          })}
           actions={
             <div className="sk-row sk-row--2">
               <Button variant="primary" size="sm" disabled={busy} onClick={confirm}>
-                Change to {picked}
+                {t("currency.accounts.changeButton", { to: picked })}
               </Button>
               <Button variant="ghost" size="sm" disabled={busy} onClick={() => setPicked(null)}>
-                Cancel
+                {t("actions.cancel", { ns: "common" })}
               </Button>
             </div>
           }
         >
-          Its balance will read {money(account.balance, picked)} instead of{" "}
-          {money(account.balance, account.currency)}. Nothing is converted: use
-          this only when the account was filed under the wrong currency.
+          {t("currency.accounts.changeBody", {
+            from: money(account.balance, account.currency),
+            to: money(account.balance, picked),
+          })}
         </Alert>
       )}
       {error && <Alert tone="danger">{error}</Alert>}
@@ -221,6 +239,7 @@ function AccountCurrencyItem({
 }
 
 function PairItem({ pair }: { pair: CurrencyPairRow }) {
+  const { t } = useTranslation("settings");
   const [editing, setEditing] = useState(false);
   const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [rate, setRate] = useState("");
@@ -230,11 +249,11 @@ function PairItem({ pair }: { pair: CurrencyPairRow }) {
   const save = () => {
     const value = parseNumber(rate);
     if (value === null || value <= 0) {
-      setError("Enter a rate above zero");
+      setError(t("currency.pair.enterRate"));
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-      setError("Pick a day");
+      setError(t("currency.pair.pickDay"));
       return;
     }
     setBusy(true);
@@ -254,27 +273,33 @@ function PairItem({ pair }: { pair: CurrencyPairRow }) {
         <div>
           <div className="sk-weight-medium sk-tabular">
             {pair.lastRate === null
-              ? `${pair.base} to ${pair.quote}`
+              ? t("currency.pair.to", { base: pair.base, quote: pair.quote })
               : `1 ${pair.base} = ${fmtRate(pair.lastRate)} ${pair.quote}`}
           </div>
           <div className="sk-caption">
             {pair.lastDay
-              ? `${fmtDate(pair.lastDay)} · ${pair.lastSource ?? "Unknown source"} · ${String(pair.rateCount)} days`
-              : "No rate yet"}
+              ? `${fmtDate(pair.lastDay)} · ${pair.lastSource ?? t("currency.pair.unknownSource")} · ${t("currency.pair.days", { count: pair.rateCount })}`
+              : t("currency.pair.noRate")}
           </div>
         </div>
         {!editing && (
           <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-            Set a rate
+            {t("currency.pair.setRate")}
           </Button>
         )}
       </div>
       {editing && (
         <div className="sk-row sk-row--3" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
-          <Field label="Day">
+          <Field label={t("currency.pair.day")}>
             <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           </Field>
-          <Field label={`1 ${pair.base} in ${pair.quote}`} error={error ?? undefined}>
+          <Field
+            label={t("currency.pair.rateField", {
+              base: pair.base,
+              quote: pair.quote,
+            })}
+            error={error ?? undefined}
+          >
             <Input
               inputMode="decimal"
               value={rate}
@@ -283,10 +308,10 @@ function PairItem({ pair }: { pair: CurrencyPairRow }) {
             />
           </Field>
           <Button variant="primary" size="sm" disabled={busy} onClick={save}>
-            Save
+            {t("actions.save", { ns: "common" })}
           </Button>
           <Button variant="ghost" size="sm" disabled={busy} onClick={() => setEditing(false)}>
-            Cancel
+            {t("actions.cancel", { ns: "common" })}
           </Button>
         </div>
       )}

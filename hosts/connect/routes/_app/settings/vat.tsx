@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   setVat,
   useSektarDrive,
@@ -7,6 +8,7 @@ import {
 import { useVatProfile } from "../../../../../editors/sektar/kit/use-vat-profile.js";
 import {
   parseRates,
+  RatesError,
   VAT_COUNTRIES,
 } from "../../../../../editors/sektar/kit/vat.js";
 import {
@@ -17,14 +19,24 @@ import {
   Input,
   Select,
 } from "../../../../../editors/sektar/kit/ui.js";
+import { t as translate } from "../../../../../editors/sektar/i18n/index.js";
 
 // A tab of the settings page: the books' VAT country and rates.
 export const Route = createFileRoute("/_app/settings/vat")({
-  staticData: { settings: { label: "VAT", order: 52 } },
+  staticData: {
+    settings: {
+      // Read when the tab is drawn, so it follows the language.
+      get label() {
+        return translate("tabs.vat", { ns: "settings" });
+      },
+      order: 52,
+    },
+  },
   component: VatSettings,
 });
 
 function VatSettings() {
+  const { t } = useTranslation("settings");
   const drive = useSektarDrive();
   const profile = useVatProfile();
   const { settingsId, loading } = profile;
@@ -35,7 +47,7 @@ function VatSettings() {
   const [error, setError] = useState<string | null>(null);
 
   if (!drive || loading)
-    return <p className="sk-small sk-text-muted">Loading the books…</p>;
+    return <p className="sk-small sk-text-muted">{t("loading")}</p>;
   const country = profile.vatCountry ?? "BE";
 
   const save = (nextCountry: string, rates: number[] | null) => {
@@ -58,13 +70,21 @@ function VatSettings() {
     try {
       save(country, parseRates(typed));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(
+        err instanceof RatesError
+          ? err.code === "duplicate"
+            ? t("vat.errors.duplicate")
+            : t("vat.errors.notARate", { value: err.value })
+          : err instanceof Error
+            ? err.message
+            : String(err),
+      );
     }
   };
 
   return (
     <div className="sk-stack sk-stack--6">
-      <Card title="VAT">
+      <Card title={t("vat.title")}>
         <form
           className="sk-stack sk-stack--4"
           onSubmit={(e) => {
@@ -73,7 +93,7 @@ function VatSettings() {
           }}
         >
           {error && <Alert tone="danger">{error}</Alert>}
-          <Field label="Country" style={{ maxWidth: 240 }}>
+          <Field label={t("vat.country")} style={{ maxWidth: 240 }}>
             <Select
               value={country}
               disabled={busy}
@@ -87,8 +107,8 @@ function VatSettings() {
             </Select>
           </Field>
           <Field
-            label="Rates"
-            hint="Separate rates with commas; the first is the standard rate."
+            label={t("vat.rates")}
+            hint={t("vat.ratesHint")}
             style={{ maxWidth: 240 }}
           >
             <Input
@@ -107,7 +127,7 @@ function VatSettings() {
               disabled={busy}
               onClick={() => save(country, null)}
             >
-              Use the country's rates
+              {t("vat.useCountryRates")}
             </Button>
           </div>
         </form>

@@ -7,6 +7,7 @@ import type { ContactKind } from "document-models/contact";
 import type { PaidWith } from "document-models/expense-report";
 import type { InvoiceDirection } from "document-models/invoice";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   createAccount,
   createContact,
@@ -62,6 +63,7 @@ export function NewInvoicePanel({
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
+  const { t } = useTranslation(["invoice", "common"]);
   // The pickers read the finance index: the active contacts, and our details
   // as the latest invoice in the direction has them.
   const contacts = useContactOptions(drive);
@@ -114,16 +116,16 @@ export function NewInvoicePanel({
 
   return (
     <SidePanel
-      title={direction === "OUTGOING" ? "New invoice" : "New bill"}
-      subtitle="Saved as a draft; issue it when the lines are final."
+      title={direction === "OUTGOING" ? t("list.newInvoice") : t("list.newBill")}
+      subtitle={t("newForm.subtitle")}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common:actions.cancel")}
           </Button>
           <Button variant="primary" disabled={!valid || busy} onClick={submit}>
-            Create draft · {money(total)}
+            {t("newForm.create", { amount: money(total) })}
           </Button>
         </>
       }
@@ -135,19 +137,19 @@ export function NewInvoicePanel({
           setContactId("");
         }}
         options={[
-          { value: "OUTGOING", label: "Invoice a customer" },
-          { value: "INCOMING", label: "Record a supplier bill" },
+          { value: "OUTGOING", label: t("newForm.invoiceCustomer") },
+          { value: "INCOMING", label: t("newForm.recordBill") },
         ]}
       />
       <Field
-        label={direction === "OUTGOING" ? "Customer" : "Supplier"}
+        label={direction === "OUTGOING" ? t("newForm.customer") : t("newForm.supplier")}
         required
       >
         <Select
           value={contactId}
           onChange={(e) => setContactId(e.target.value)}
         >
-          <option value="">— pick a contact or type a name —</option>
+          <option value="">{t("newForm.pickContact")}</option>
           {pool.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -156,19 +158,19 @@ export function NewInvoicePanel({
         </Select>
       </Field>
       {!contactId && (
-        <Field label="Name">
+        <Field label={t("party.name")}>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Company or person"
+            placeholder={t("party.namePlaceholder")}
           />
         </Field>
       )}
       <Field
         label={
           direction === "OUTGOING"
-            ? "Your reference / PO"
-            : "Their invoice number"
+            ? t("newForm.yourReference")
+            : t("issue.theirNumber")
         }
       >
         <Input
@@ -177,13 +179,13 @@ export function NewInvoicePanel({
         />
       </Field>
       <div className="sk-stack sk-stack--2">
-        <div className="sk-eyebrow">Lines</div>
+        <div className="sk-eyebrow">{t("sections.lines")}</div>
         {lines.map((line, i) => (
           <div key={i} className="sk-row sk-row--2 sk-row--start">
             <Input
               className="sk-grow"
               value={line.description}
-              placeholder="Description"
+              placeholder={t("line.description")}
               onChange={(e) =>
                 setLines(
                   lines.map((l, j) =>
@@ -198,7 +200,7 @@ export function NewInvoicePanel({
               step="0.01"
               value={line.quantity}
               style={{ width: 70 }}
-              aria-label="Quantity"
+              aria-label={t("line.quantity")}
               onChange={(e) =>
                 setLines(
                   lines.map((l, j) =>
@@ -213,7 +215,7 @@ export function NewInvoicePanel({
               value={line.unitPrice || ""}
               placeholder="0.00"
               style={{ width: 100 }}
-              aria-label="Unit price"
+              aria-label={t("newForm.unitPrice")}
               onChange={(e) =>
                 setLines(
                   lines.map((l, j) =>
@@ -225,7 +227,7 @@ export function NewInvoicePanel({
             <Select
               value={lineRate(line.vatRate, profile.standard)}
               style={{ width: 80 }}
-              aria-label="VAT"
+              aria-label={t("line.vat")}
               onChange={(e) =>
                 setLines(
                   lines.map((l, j) =>
@@ -247,7 +249,7 @@ export function NewInvoicePanel({
               variant="ghost"
               iconOnly
               icon="close"
-              aria-label="Remove line"
+              aria-label={t("newForm.removeLine")}
               disabled={lines.length === 1}
               onClick={() => setLines(lines.filter((_, j) => j !== i))}
             />
@@ -265,15 +267,15 @@ export function NewInvoicePanel({
               ])
             }
           >
-            Add line
+            {t("newForm.addLine")}
           </Button>
         </div>
       </div>
-      <Field label="Notes">
+      <Field label={t("sections.notes")}>
         <Textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Shown on the document"
+          placeholder={t("newForm.notesPlaceholder")}
         />
       </Field>
     </SidePanel>

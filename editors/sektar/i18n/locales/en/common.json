@@ -1,0 +1,54 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "print": "Print",
+    "save": "Save"
+  },
+  "nav": {
+    "settings": "Settings",
+    "search": "Search",
+    "closeSearch": "Close search",
+    "closeMenu": "Close menu",
+    "connectBank": "Connect a bank",
+    "toggleSidebar": "Show or hide the sidebar"
+  },
+  "relative": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "yesterday": "yesterday",
+    "inDays_other": "in {{count}} days",
+    "daysAgo_other": "{{count}} days ago"
+  },
+  "products": {
+    "productivity": {
+      "name": "Productivity Center",
+      "lead": "Mail, calendar, tasks and projects for the whole team in one place."
+    },
+    "finance": {
+      "name": "Finance Operations",
+      "lead": "Track, plan and automate the money side of the business."
+    },
+    "travel": {
+      "name": "Business Travel",
+      "lead": "Every trip in one place: why, where, how you got there and what it cost."
+    },
+    "labels": {
+      "welcome": "Welcome",
+      "mail": "Mail",
+      "calendar": "Calendar",
+      "contacts": "Contacts",
+      "files": "Files",
+      "workflows": "Workflows",
+      "integrations": "Integrations",
+      "backfills": "Backfills",
+      "dashboard": "Dashboard",
+      "transactions": "Transactions",
+      "invoices": "Invoices",
+      "expenses": "Expenses",
+      "overview": "Overview",
+      "businessDrive": "Business drive",
+      "trips": "Trips"
+    }
+  },
+  "connecting": "Connecting…"
+}

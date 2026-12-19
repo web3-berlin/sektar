@@ -10,9 +10,10 @@ import { useTripList, useTripPlaces, useTripYears, yearInBooks, type TripPlace, 
 import { dateRange, flag, modeOf, PHASE, purposeOf } from "../../../../editors/sektar/kit/trips.js";
 import { Alert, Badge, Bars, Button, Card, EmptyState, IconTile, Legend, ListItem, PageHeader, Segmented, Stat } from "../../../../editors/sektar/kit/ui.js";
 import { driveFor, PRODUCTS } from "../-shared/products.js";
+import { t as translate } from "../../../../editors/sektar/i18n/index.js";
 
 export const Route = createFileRoute("/_app/travel")({
-  head: () => ({ meta: [{ title: "Business Travel · Sektar" }] }),
+  head: () => ({ meta: [{ title: `${translate("products.travel.name", { ns: "common" })} · Sektar` }] }),
   component: TravelOverview,
 });
 

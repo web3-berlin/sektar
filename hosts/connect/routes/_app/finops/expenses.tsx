@@ -38,12 +38,13 @@ import {
 import { Connecting } from "../../-shared/connecting.js";
 import { NewExpensePanel } from "../../-shared/forms.js";
 import { useSearch } from "../../-shared/search.js";
+import { t as translate } from "../../../../../editors/sektar/i18n/index.js";
 
 export const Route = createFileRoute("/_app/finops/expenses")({
   validateSearch: (raw: Record<string, unknown>): { open?: string } => ({
     ...(typeof raw.open === "string" ? { open: raw.open } : {}),
   }),
-  head: () => ({ meta: [{ title: "Expenses · Sektar" }] }),
+  head: () => ({ meta: [{ title: `${translate("products.labels.expenses", { ns: "common" })} · Sektar` }] }),
   component: ExpensesBoard,
 });
 

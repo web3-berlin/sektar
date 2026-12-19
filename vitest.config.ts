@@ -4,6 +4,8 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig({
   test: {
     globals: true,
+    // English, whatever the machine's locale.
+    setupFiles: ["./editors/sektar/i18n/test-setup.ts"],
     // A desktop build leaves copies of the project here, tests included.
     exclude: [...configDefaults.exclude, "hosts/desktop/tauri-shell/**"],
     coverage: {
