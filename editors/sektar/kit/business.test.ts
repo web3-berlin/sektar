@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { BusinessDetails } from "document-models/books-settings";
+import { setLanguage } from "../i18n/index.js";
 import {
   businessFieldError,
   businessFieldPatch,
@@ -172,5 +173,18 @@ describe("businessFieldError", () => {
 
   it("leaves other fields alone", () => {
     expect(businessFieldError("city", "Berlin 12345")).toBeNull();
+  });
+
+  describe("in German", () => {
+    afterEach(async () => {
+      await setLanguage("en");
+    });
+
+    it("says so in the app's language", async () => {
+      await setLanguage("de");
+      expect(businessFieldError("country", " Germany ")).toBe(
+        "„Germany“ ist kein Ländercode aus zwei Buchstaben",
+      );
+    });
   });
 });

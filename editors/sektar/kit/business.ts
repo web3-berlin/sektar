@@ -2,6 +2,7 @@
 // our side as a party, the bank details as payment instructions.
 import type { BusinessDetails } from "document-models/books-settings";
 import type { SetSellerInput } from "document-models/invoice";
+import { t as translate } from "../i18n/index.js";
 import { useBooksSettingsState } from "./use-books-settings.js";
 
 const PARTY_KEYS = [
@@ -79,5 +80,8 @@ export function businessFieldError(
 ): string | null {
   if (key !== "country" || /^[A-Za-z]{2}$/.test(typed.trim()) || !typed.trim())
     return null;
-  return `"${typed.trim()}" is not a two-letter country code`;
+  return translate("business.errors.country", {
+    ns: "settings",
+    value: typed.trim(),
+  });
 }

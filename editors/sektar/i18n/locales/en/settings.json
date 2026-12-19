@@ -1,5 +1,6 @@
 {
   "tabs": {
+    "business": "Business",
     "language": "Language",
     "currency": "Currency",
     "vat": "VAT",
@@ -17,6 +18,33 @@
     "label": "Language of Sektar",
     "hint": "Dates and numbers follow it. This browser remembers your choice.",
     "failed": "The language could not be loaded. Check your connection and try again."
+  },
+  "business": {
+    "groups": {
+      "business": "Business",
+      "tax": "Tax",
+      "bank": "Bank"
+    },
+    "fields": {
+      "name": "Name",
+      "street": "Street",
+      "additionalStreet": "Address line 2",
+      "postalCode": "Postcode",
+      "city": "City",
+      "region": "Region",
+      "country": "Country",
+      "email": "Email",
+      "phone": "Phone",
+      "vatId": "VAT number",
+      "taxNumber": "Tax number",
+      "registrationId": "Company number",
+      "iban": "IBAN",
+      "bic": "BIC",
+      "accountName": "Account holder"
+    },
+    "errors": {
+      "country": "\"{{value}}\" is not a two-letter country code"
+    }
   },
   "eInvoices": {
     "title": "E-invoices",

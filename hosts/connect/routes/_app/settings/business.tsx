@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { BusinessDetails } from "document-models/books-settings";
 import {
   businessFieldError,
@@ -17,49 +18,47 @@ import {
   Field,
   Input,
 } from "../../../../../editors/sektar/kit/ui.js";
+import { t as translate } from "../../../../../editors/sektar/i18n/index.js";
 
 // A tab of the settings page: your business details, which new invoices take.
 export const Route = createFileRoute("/_app/settings/business")({
-  staticData: { settings: { label: "Business", order: 5 } },
+  staticData: {
+    settings: {
+      // Read when the tab is drawn, so it follows the language.
+      get label() {
+        return translate("tabs.business", { ns: "settings" });
+      },
+      order: 5,
+    },
+  },
   component: BusinessSettings,
 });
 
 type Key = Exclude<keyof BusinessDetails, "__typename">;
 
-const GROUPS: { title: string; fields: [Key, string][] }[] = [
+// Each group's title and field labels are `business.groups.<group>` and
+// `business.fields.<key>` in the settings area.
+const GROUPS: { group: "business" | "tax" | "bank"; fields: Key[] }[] = [
   {
-    title: "Business",
+    group: "business",
     fields: [
-      ["name", "Name"],
-      ["street", "Street"],
-      ["additionalStreet", "Address line 2"],
-      ["postalCode", "Postcode"],
-      ["city", "City"],
-      ["region", "Region"],
-      ["country", "Country"],
-      ["email", "Email"],
-      ["phone", "Phone"],
+      "name",
+      "street",
+      "additionalStreet",
+      "postalCode",
+      "city",
+      "region",
+      "country",
+      "email",
+      "phone",
     ],
   },
-  {
-    title: "Tax",
-    fields: [
-      ["vatId", "VAT number"],
-      ["taxNumber", "Tax number"],
-      ["registrationId", "Company number"],
-    ],
-  },
-  {
-    title: "Bank",
-    fields: [
-      ["iban", "IBAN"],
-      ["bic", "BIC"],
-      ["accountName", "Account holder"],
-    ],
-  },
+  { group: "tax", fields: ["vatId", "taxNumber", "registrationId"] },
+  { group: "bank", fields: ["iban", "bic", "accountName"] },
 ];
 
 function BusinessSettings() {
+  const { t } = useTranslation("settings");
   const drive = useSektarDrive();
   const { business } = useBusiness();
   const { settingsId, loading } = useBooksSettingsState();
@@ -73,13 +72,13 @@ function BusinessSettings() {
   );
 
   if (!drive || !loaded)
-    return <p className="sk-small sk-text-muted">Loading the books…</p>;
+    return <p className="sk-small sk-text-muted">{t("loading")}</p>;
 
   // Forgets the typed text, unless it changed since it was saved.
   const forget = (key: Key, saved?: string) =>
-    setTyped((t) => {
-      if (saved !== undefined && t[key] !== saved) return t;
-      const { [key]: _gone, ...rest } = t;
+    setTyped((prev) => {
+      if (saved !== undefined && prev[key] !== saved) return prev;
+      const { [key]: _gone, ...rest } = prev;
       return rest;
     });
 
@@ -104,7 +103,7 @@ function BusinessSettings() {
   return (
     <div className="sk-stack sk-stack--6">
       {GROUPS.map((group) => (
-        <Card key={group.title} title={group.title}>
+        <Card key={group.group} title={t(`business.groups.${group.group}`)}>
           <form
             className="sk-stack sk-stack--4"
             onSubmit={(e) => {
@@ -115,13 +114,13 @@ function BusinessSettings() {
           >
             {error &&
               error.key !== "country" &&
-              group.fields.some(([k]) => k === error.key) && (
+              group.fields.some((k) => k === error.key) && (
                 <Alert tone="danger">{error.message}</Alert>
               )}
-            {group.fields.map(([key, label]) => (
+            {group.fields.map((key) => (
               <Field
                 key={key}
-                label={label}
+                label={t(`business.fields.${key}`)}
                 error={
                   error?.key === key && key === "country"
                     ? error.message
@@ -132,7 +131,7 @@ function BusinessSettings() {
                 <Input
                   value={typed[key] ?? business?.[key] ?? ""}
                   onChange={(e) =>
-                    setTyped((t) => ({ ...t, [key]: e.target.value }))
+                    setTyped((prev) => ({ ...prev, [key]: e.target.value }))
                   }
                   onBlur={() => save(key)}
                 />
