@@ -8,9 +8,11 @@ import { useState } from "react";
 import {
   addContactPerson,
   addContactTag,
+  addPayingAddress,
   archiveContact,
   removeContactPerson,
   removeContactTag,
+  removePayingAddress,
   setContactAddress,
   setContactBank,
   setContactProfile,
@@ -33,6 +35,7 @@ import {
   plural,
 } from "../kit/format.js";
 import {
+  Alert,
   Avatar,
   Badge,
   Button,
@@ -44,6 +47,8 @@ import {
   Table,
   Textarea,
 } from "../kit/ui.js";
+import { checksumAddress } from "../../../pieces/etherscan/lib/address.js";
+import { payingAddressProblem } from "../kit/wallet.js";
 import { InvoiceRowStatusBadge } from "./InvoiceDetail.js";
 
 /** The relationship; the board passes its index row's kind, the detail its document's. */
@@ -220,6 +225,8 @@ export function ContactDetail({
           </ul>
         )}
       </section>
+
+      <PayingAddresses contactId={id} addresses={s.payingAddresses ?? []} />
 
       {invoices.length > 0 && (
         <section className="sk-stack sk-stack--3">
@@ -531,6 +538,92 @@ function EditForms({ doc }: { doc: ContactDocument }) {
         />
       </Field>
     </div>
+  );
+}
+
+/** The Ethereum addresses this contact pays from, to name its wallet transfers. */
+function PayingAddresses({
+  contactId,
+  addresses,
+}: {
+  contactId: string;
+  addresses: readonly string[];
+}) {
+  const [input, setInput] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const add = async () => {
+    if (!input.trim()) return;
+    const found = payingAddressProblem(input, addresses);
+    if (found) return setProblem(found);
+    setProblem(null);
+    try {
+      await addPayingAddress(contactId, input.trim());
+      setInput("");
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const remove = async (address: string) => {
+    setRemoveError(null);
+    try {
+      await removePayingAddress(contactId, address);
+    } catch (e) {
+      setRemoveError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <section className="sk-stack sk-stack--3">
+      <div className="sk-eyebrow">Paying addresses</div>
+      {addresses.length > 0 && (
+        <ul className="sk-list sk-list--divided">
+          {addresses.map((a) => (
+            <li key={a} className="sk-list-item">
+              <span className="sk-list-item__body sk-font-mono sk-small">
+                {checksumAddress(a)}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon="close"
+                aria-label="Remove address"
+                onClick={() => void remove(a)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {removeError && (
+        <Alert tone="danger" title="Could not remove the address">
+          {removeError}
+        </Alert>
+      )}
+      <form
+        className="sk-row sk-row--2 sk-row--wrap"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <Field label="Address" error={problem ?? undefined}>
+          <Input
+            size="sm"
+            className="sk-font-mono"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setProblem(null);
+            }}
+            placeholder="0x…"
+            style={{ width: 360 }}
+          />
+        </Field>
+        <Button type="submit" variant="secondary" size="sm" icon="plus">
+          Add address
+        </Button>
+      </form>
+    </section>
   );
 }
 

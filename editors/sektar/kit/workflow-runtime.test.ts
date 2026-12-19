@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cannotReplay,
+  checkConnection,
+  createSecret,
   restartParkedOf,
   retryFailedRun,
   runsToRetry,
@@ -236,5 +238,57 @@ describe("restartParkedOf", () => {
       null,
     ]);
     expect(calls).toEqual(["runs live", "DISABLED live", "ENABLED live"]);
+  });
+});
+
+describe("a key for a connection", () => {
+  const url = "https://switchboard.test/graphql/workflow-runtime";
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("goes to the runtime's secret store in the request body, owned by the connection", async () => {
+    const requests: { url: string; body: string }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((to: string, init: { body: string }) => {
+        requests.push({ url: to, body: init.body });
+        const { query } = JSON.parse(init.body) as { query: string };
+        const data = query.includes("createSecret(")
+          ? { workflowRuntime: { createSecret: { ref: "secret-ref-1" } } }
+          : {
+              workflowRuntime: {
+                checkConnection: {
+                  ok: false,
+                  detail: "Invalid API Key",
+                  accountLabel: null,
+                },
+              },
+            };
+        return Promise.resolve(new Response(JSON.stringify({ data })));
+      }),
+    );
+    const key = "TESTKEY1234567890ABCDEFGHIJKLMNOPQ";
+    expect(
+      await createSecret(url, "conn-1", key, "Etherscan · API Key"),
+    ).toEqual({ ref: "secret-ref-1" });
+    expect(await checkConnection(url, "conn-1")).toEqual({
+      ok: false,
+      detail: "Invalid API Key",
+      accountLabel: null,
+    });
+    expect(requests.map((r) => r.url)).toEqual([url, url]);
+    const sent = JSON.parse(requests[0].body) as {
+      query: string;
+      variables: Record<string, unknown>;
+    };
+    expect(sent.variables).toEqual({
+      value: key,
+      label: "Etherscan · API Key",
+      documentId: "conn-1",
+    });
+    // The value is a variable, never part of the query text
+    expect(sent.query).not.toContain(key);
+    expect(JSON.parse(requests[1].body)).toMatchObject({
+      variables: { connectionId: "conn-1" },
+    });
   });
 });

@@ -30,6 +30,7 @@ export function defaultGlobalState(): ContactGlobalState {
     tags: [],
     people: [],
     notes: null,
+    payingAddresses: null,
   };
 }
 

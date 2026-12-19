@@ -2,7 +2,8 @@ export type ErrorCode =
   | "InvalidTermsError"
   | "InvalidTagError"
   | "DuplicateTagError"
-  | "TagNotFoundError";
+  | "TagNotFoundError"
+  | "InvalidPayingAddressError";
 
 export interface ReducerError {
   errorCode: ErrorCode;
@@ -36,10 +37,19 @@ export class TagNotFoundError extends Error implements ReducerError {
   }
 }
 
+export class InvalidPayingAddressError extends Error implements ReducerError {
+  errorCode = "InvalidPayingAddressError" as ErrorCode;
+  constructor(message = "InvalidPayingAddressError") {
+    super(message);
+  }
+}
+
 export const errors = {
   SetPaymentTerms: { InvalidTermsError },
 
   AddTag: { InvalidTagError, DuplicateTagError },
 
   RemoveTag: { TagNotFoundError },
+
+  AddPayingAddress: { InvalidPayingAddressError },
 };

@@ -13,8 +13,8 @@
       "changeLog": [],
       "state": {
         "global": {
-          "schema": "type ContactState {\n  name: String\n  kind: ContactKind!\n  status: ContactStatus!\n  email: String\n  phone: String\n  website: String\n  vatId: String\n  registrationNumber: String\n  address: PostalAddress!\n  bank: BankDetails!\n  paymentTermsDays: Int!\n  defaultCategory: TransactionCategory!\n  tags: [String!]!\n  people: [ContactPerson!]!\n  notes: String\n}\n\ntype PostalAddress {\n  street: String\n  postalCode: String\n  city: String\n  country: String\n}\n\ntype BankDetails {\n  iban: String\n  bic: String\n  accountHolder: String\n}\n\ntype ContactPerson {\n  id: OID!\n  name: String!\n  role: String\n  email: String\n  phone: String\n}\n\nenum ContactKind {\n  SUPPLIER\n  CUSTOMER\n  BOTH\n  OTHER\n}\n\nenum ContactStatus {\n  ACTIVE\n  ARCHIVED\n}\n\nenum TransactionCategory {\n  UNCATEGORIZED\n  SALES\n  SUPPLIES\n  PAYROLL\n  RENT\n  SOFTWARE\n  TRAVEL\n  MARKETING\n  TAX\n  BANK_FEES\n  TRANSFER\n  OTHER\n}",
-          "initialValue": "{\"name\": null, \"kind\": \"SUPPLIER\", \"status\": \"ACTIVE\", \"email\": null, \"phone\": null, \"website\": null, \"vatId\": null, \"registrationNumber\": null, \"address\": {\"street\": null, \"postalCode\": null, \"city\": null, \"country\": null}, \"bank\": {\"iban\": null, \"bic\": null, \"accountHolder\": null}, \"paymentTermsDays\": 30, \"defaultCategory\": \"UNCATEGORIZED\", \"tags\": [], \"people\": [], \"notes\": null}",
+          "schema": "type ContactState {\n  name: String\n  kind: ContactKind!\n  status: ContactStatus!\n  email: String\n  phone: String\n  website: String\n  vatId: String\n  registrationNumber: String\n  address: PostalAddress!\n  bank: BankDetails!\n  paymentTermsDays: Int!\n  defaultCategory: TransactionCategory!\n  tags: [String!]!\n  people: [ContactPerson!]!\n  notes: String\n  \"Addresses this contact pays from, lower case; null on contacts made before\"\n  payingAddresses: [String!]\n}\n\ntype PostalAddress {\n  street: String\n  postalCode: String\n  city: String\n  country: String\n}\n\ntype BankDetails {\n  iban: String\n  bic: String\n  accountHolder: String\n}\n\ntype ContactPerson {\n  id: OID!\n  name: String!\n  role: String\n  email: String\n  phone: String\n}\n\nenum ContactKind {\n  SUPPLIER\n  CUSTOMER\n  BOTH\n  OTHER\n}\n\nenum ContactStatus {\n  ACTIVE\n  ARCHIVED\n}\n\nenum TransactionCategory {\n  UNCATEGORIZED\n  SALES\n  SUPPLIES\n  PAYROLL\n  RENT\n  SOFTWARE\n  TRAVEL\n  MARKETING\n  TAX\n  BANK_FEES\n  TRANSFER\n  OTHER\n}",
+          "initialValue": "{\"name\": null, \"kind\": \"SUPPLIER\", \"status\": \"ACTIVE\", \"email\": null, \"phone\": null, \"website\": null, \"vatId\": null, \"registrationNumber\": null, \"address\": {\"street\": null, \"postalCode\": null, \"city\": null, \"country\": null}, \"bank\": {\"iban\": null, \"bic\": null, \"accountHolder\": null}, \"paymentTermsDays\": 30, \"defaultCategory\": \"UNCATEGORIZED\", \"tags\": [], \"people\": [], \"notes\": null, \"payingAddresses\": null}",
           "examples": []
         },
         "local": {
@@ -123,6 +123,36 @@
                   "template": ""
                 }
               ],
+              "examples": [],
+              "scope": "global"
+            },
+            {
+              "id": "5c6e4337-15ba-4bdd-9772-19d30e7a269f",
+              "name": "ADD_PAYING_ADDRESS",
+              "description": "Remember an address this contact pays from",
+              "schema": "input AddPayingAddressInput {\n  address: String!\n}",
+              "template": "",
+              "reducer": "const address = action.input.address.trim();\nif (!ADDRESS.test(address))\n  throw new InvalidPayingAddressError(`\"${action.input.address}\" is not an Ethereum address`);\nconst lower = address.toLowerCase();\nconst held = state.payingAddresses ?? [];\nif (!held.includes(lower)) state.payingAddresses = [...held, lower];",
+              "errors": [
+                {
+                  "id": "d95bafc8-f2a4-427b-9cf4-bb99f4bea973",
+                  "code": "INVALID_PAYING_ADDRESS",
+                  "name": "InvalidPayingAddressError",
+                  "description": "The address is not 0x followed by 40 hex digits",
+                  "template": ""
+                }
+              ],
+              "examples": [],
+              "scope": "global"
+            },
+            {
+              "id": "cf1822ff-bc68-4778-ab49-1044d5e34124",
+              "name": "REMOVE_PAYING_ADDRESS",
+              "description": "Forget an address; one that is not there is ignored",
+              "schema": "input RemovePayingAddressInput {\n  address: String!\n}",
+              "template": "",
+              "reducer": "const lower = action.input.address.trim().toLowerCase();\nif (state.payingAddresses)\n  state.payingAddresses = state.payingAddresses.filter((a) => a !== lower);",
+              "errors": [],
               "examples": [],
               "scope": "global"
             }

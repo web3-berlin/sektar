@@ -233,6 +233,7 @@ export const ACCOUNT_KIND: Record<AccountKind, string> = {
   CURRENT: "Current account",
   SAVINGS: "Savings",
   CREDIT_CARD: "Credit card",
+  WALLET: "Crypto wallet",
 };
 
 export const CONTACT_KIND: Record<

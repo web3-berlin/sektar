@@ -63,6 +63,7 @@ import { Grant } from "./Grant.js";
 import { SignIn } from "./SignIn.js";
 import { TryAgain } from "./TryAgain.js";
 import { useRuns } from "./use-runs.js";
+import { WalletCard } from "./WalletSetup.js";
 
 /** The live runs the feed shows */
 const RECENT_RUNS = 10;
@@ -138,7 +139,7 @@ export function IntegrationDetail({
       <DetailHeader
         media={
           <span className="sk-icon-tile sk-icon-tile--lg">
-            <Icon name={kind?.icon ?? "sync"} />
+            <Icon name={provider?.icon ?? kind?.icon ?? "sync"} />
           </span>
         }
         name={name}
@@ -221,7 +222,12 @@ export function IntegrationDetail({
           runs={live.runs}
           trigger={liveId ? triggers.get(liveId) : undefined}
         />
-        <BackfillCard integration={integration} progress={progress} />
+        {/* A wallet's whole history comes in with its first sync */}
+        {s.provider === "etherscan" ? (
+          <WalletCard integration={integration} />
+        ) : (
+          <BackfillCard integration={integration} progress={progress} />
+        )}
       </div>
       <SetupCard integration={integration} />
       {removing && (
@@ -322,9 +328,11 @@ function LiveCard({
       ? "New mail as it arrives"
       : s.kind === "CALENDAR"
         ? "Changes to events as they happen"
-        : s.kind === "TRANSACTIONS"
-          ? "New payments as the bank books them"
-          : "What is new, as it comes";
+        : s.provider === "etherscan"
+          ? "New transfers once the chain has confirmed them"
+          : s.kind === "TRANSACTIONS"
+            ? "New payments as the bank books them"
+            : "What is new, as it comes";
   const rows = [
     {
       label: "Status",

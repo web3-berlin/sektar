@@ -5,6 +5,8 @@ import type {
   CorrectCurrencyAction,
   RecordBankBalanceAction,
   SetAccountDetailsAction,
+  SetWalletAction,
+  SetWalletContactsAction,
 } from "./account/actions.js";
 import type {
   CategorizeTransactionAction,
@@ -27,6 +29,8 @@ import {
   RecordBankBalanceInputSchema,
   RemovePendingTransactionsInputSchema,
   SetAccountDetailsInputSchema,
+  SetWalletContactsInputSchema,
+  SetWalletInputSchema,
   UnmatchTransactionInputSchema,
 } from "./schema/zod.js";
 
@@ -80,6 +84,30 @@ const stateReducer: StateReducer<BankAccountPHState> = (
       bankAccountAccountOperations.recordBankBalanceOperation(
         state.global,
         action as RecordBankBalanceAction,
+        dispatch,
+      );
+
+      break;
+    }
+
+    case "SET_WALLET": {
+      memoizedSchema(SetWalletInputSchema).parse(action.input);
+
+      bankAccountAccountOperations.setWalletOperation(
+        state.global,
+        action as SetWalletAction,
+        dispatch,
+      );
+
+      break;
+    }
+
+    case "SET_WALLET_CONTACTS": {
+      memoizedSchema(SetWalletContactsInputSchema).parse(action.input);
+
+      bankAccountAccountOperations.setWalletContactsOperation(
+        state.global,
+        action as SetWalletContactsAction,
         dispatch,
       );
 

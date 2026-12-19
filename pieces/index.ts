@@ -7,6 +7,10 @@ export const pieces: PackagePiece[] = [
     name: "@powerhousedao/distyra-piece",
     entry: "dist/node/pieces/distyra/index.mjs",
   },
+  {
+    name: "@powerhousedao/etherscan-piece",
+    entry: "dist/node/pieces/etherscan/index.mjs",
+  },
 ];
 
 export default pieces;

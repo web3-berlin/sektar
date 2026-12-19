@@ -8,13 +8,13 @@ import {
 import type {
   IntegrationAccess,
   IntegrationKind,
-  IntervalUnit,
 } from "document-models/integration";
 import { generateId } from "document-model";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   KIND_COPY,
   accessOptions,
+  copyFor,
   createActions,
   defaultChoices,
   defaultName,
@@ -40,6 +40,7 @@ import {
   Switch,
 } from "../../sektar/kit/ui.js";
 import { createAccount, useSektarDrive } from "../../sektar/kit/data.js";
+import { useAccountRows } from "../../sektar/kit/finance-index.js";
 import { useHubDrive } from "../../sektar/kit/integration-index.js";
 import {
   ensureReactorConnection,
@@ -52,7 +53,13 @@ import {
   useSignInPlace,
   type SignInPlace,
 } from "../../sektar/kit/sign-in-place.js";
+import { connectReady, createWalletAccounts } from "../../sektar/kit/wallet.js";
 import { BankAccounts, BankConnect } from "./BankSetup.js";
+import {
+  useConnectedWallets,
+  WalletConnect,
+  WalletTokens,
+} from "./WalletSetup.js";
 
 /**
  * The flow's steps, as they appear in the hash (`#add/before`, `#add`, …).
@@ -135,6 +142,10 @@ export function CreateFlow({
   const { login } = useRenownAuth();
   const { facts, refresh } = useRunnerFacts();
   const granter = granterOf(renown);
+  // Wallets already brought in: the same address is not connected twice
+  const wallets = useConnectedWallets();
+  // A wallet added again takes up the accounts it left in the books
+  const heldAccounts = useAccountRows(sektarDrive);
   // A new environment: nothing can write documents until someone allows it.
   const grantStep = Boolean(facts) && !facts?.reactorConnectionId;
   // Asked once per flow, so allowing does not take the step away under them.
@@ -212,7 +223,20 @@ export function CreateFlow({
       const name =
         choices.name.trim() || defaultName(choices.kind, choices.provider);
       let ready = choices;
-      if (choices.kind === "TRANSACTIONS") {
+      if (choices.provider === "etherscan") {
+        // The wallet's token accounts first: the integration names them
+        if (!sektarDrive) throw new Error("The Business drive is not open");
+        if (!choices.wallet) throw new Error("No wallet was chosen");
+        ready = {
+          ...choices,
+          ...(await createWalletAccounts(
+            sektarDrive,
+            name,
+            choices.wallet,
+            heldAccounts,
+          )),
+        };
+      } else if (choices.kind === "TRANSACTIONS") {
         // New bank accounts first: the integration names them
         if (!sektarDrive) throw new Error("The Business drive is not open");
         const accounts = [];
@@ -366,7 +390,7 @@ export function CreateFlow({
               disabled={!p.available}
               selected={choices?.provider === p.id}
               onClick={() => pickProvider(p.id)}
-              mark={p.mark || <Icon name={info?.icon ?? "sync"} />}
+              mark={p.mark || <Icon name={p.icon ?? info?.icon ?? "sync"} />}
               title={p.label}
               lead={p.lead}
               badge={p.available ? undefined : p.badge}
@@ -380,25 +404,53 @@ export function CreateFlow({
               value={choices.access}
               onChange={(access) => patch({ access })}
               hint={
-                choices.kind === "TRANSACTIONS"
-                  ? "Your bank asked you to agree when you connected it in Distyra; Sektar only reads."
-                  : undefined
+                choices.provider === "etherscan"
+                  ? "Sektar only reads what anyone can see on the chain. It never asks for a private key or seed phrase."
+                  : choices.kind === "TRANSACTIONS"
+                    ? "Your bank asked you to agree when you connected it in Distyra; Sektar only reads."
+                    : undefined
               }
             />
-            {choices.kind === "TRANSACTIONS" && (
-              <BankConnect choices={choices} patch={patch} />
+            {choices.provider === "etherscan" ? (
+              <WalletConnect
+                choices={choices}
+                patch={patch}
+                connected={wallets}
+              />
+            ) : (
+              choices.kind === "TRANSACTIONS" && (
+                <BankConnect choices={choices} patch={patch} />
+              )
             )}
             <Footer
               back={() => go("add")}
               next={() => go("add/how-much")}
               nextLabel="Continue"
               disabled={
-                choices.kind === "TRANSACTIONS" &&
-                !(choices.connectionId && choices.bankConnectionId)
+                choices.provider === "etherscan"
+                  ? !connectReady(choices, wallets)
+                  : choices.kind === "TRANSACTIONS" &&
+                    !(choices.connectionId && choices.bankConnectionId)
               }
             />
           </>
         )}
+      </Panel>
+    );
+  } else if (conf === 2 && choices && choices.provider === "etherscan") {
+    body = (
+      <Panel
+        title="Which tokens?"
+        lead={copyFor(choices.kind, choices.provider).sourceMeta}
+        back={() => go("add/connect")}
+      >
+        <WalletTokens choices={choices} patch={patch} />
+        <Footer
+          back={() => go("add/connect")}
+          next={() => go(afterHowMuch)}
+          nextLabel="Continue"
+          disabled={(choices.wallet?.tokens ?? []).length === 0}
+        />
       </Panel>
     );
   } else if (conf === 2 && choices && choices.kind === "TRANSACTIONS") {
@@ -456,7 +508,7 @@ export function CreateFlow({
                   patch({
                     every: {
                       value: found.value,
-                      unit: found.unit as IntervalUnit,
+                      unit: found.unit,
                     },
                   });
               }}
@@ -620,7 +672,12 @@ export function CreateFlow({
       : i - base === 0
         ? kindInfo(kind)?.label
         : i - base === 1 && choices
-          ? `${providerInfo(choices.provider)?.label ?? ""} · ${choices.access === "READ_WRITE" ? "read and write" : "read only"}`
+          ? `${providerInfo(choices.provider)?.label ?? ""} · ${
+              accessOptions(choices.provider)
+                .find((o) => o.access === choices.access)
+                ?.label.toLowerCase() ??
+              (choices.access === "READ_WRITE" ? "read and write" : "read only")
+            }`
           : undefined;
 
   return (

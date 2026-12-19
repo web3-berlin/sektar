@@ -30,4 +30,25 @@ describe("the finance index subgraph", () => {
         : [];
     expect(fields).toEqual([...PARTY_FIELDS]);
   });
+
+  it("refuses a wallet lookup past its cap rather than drop senders", async () => {
+    const { queries } = await import("./resolvers.js");
+    const walletMatch = queries["FinanceIndexQueries.walletMatch"];
+    const addresses = Array.from(
+      { length: 501 },
+      (_, i) => `0x${i.toString(16).padStart(40, "0")}`,
+    );
+    const ask = (args: { addresses: string[]; contactIds: string[] }) =>
+      walletMatch({
+        db: {},
+        restrict: (q: unknown) => q,
+        args: { driveId: "d", currency: "USD", ...args },
+      } as never);
+    await expect(ask({ addresses, contactIds: [] })).rejects.toThrow(
+      "at most 500 addresses and 500 contacts",
+    );
+    await expect(ask({ addresses: [], contactIds: addresses })).rejects.toThrow(
+      "at most 500",
+    );
+  });
 });

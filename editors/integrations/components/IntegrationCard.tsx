@@ -104,7 +104,7 @@ export function IntegrationCard({
         }
       >
         <span className="sk-icon-tile">
-          <Icon name={kind?.icon ?? "sync"} />
+          <Icon name={provider?.icon ?? kind?.icon ?? "sync"} />
         </span>
         <div style={{ minWidth: 0 }}>
           <div className="sk-integration__name">

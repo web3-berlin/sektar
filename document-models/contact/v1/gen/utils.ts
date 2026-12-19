@@ -40,6 +40,7 @@ export const initialGlobalState: ContactGlobalState = {
   tags: [],
   people: [],
   notes: null,
+  payingAddresses: null,
 };
 export const initialLocalState: ContactLocalState = {};
 

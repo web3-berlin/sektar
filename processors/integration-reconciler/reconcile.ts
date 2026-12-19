@@ -66,16 +66,20 @@ export type { ConnectionSpec } from "./providers/index.js";
 export { GOOGLE_APP } from "./providers/google-calendar.js";
 
 /** Why a provider's drive blocks the live workflow, in the user's words. */
-const DRIVE_MISSING: Record<"mail" | "calendar", string> = {
+const DRIVE_MISSING: Record<"mail" | "calendar" | "sektar", string> = {
   mail: "The Mail drive the messages go into is not on this computer yet",
   calendar: "The Calendar drive the events go into is not on this computer yet",
+  sektar:
+    "The Business drive the wallet's accounts are in is not on this computer yet",
 };
 
 /** The same, said by a runner that is an environment rather than a computer. */
-const DRIVE_MISSING_HERE: Record<"mail" | "calendar", string> = {
+const DRIVE_MISSING_HERE: Record<"mail" | "calendar" | "sektar", string> = {
   mail: "The Mail drive the messages go into is not in this environment yet",
   calendar:
     "The Calendar drive the events go into is not in this environment yet",
+  sektar:
+    "The Business drive the wallet's accounts are in is not in this environment yet",
 };
 
 export interface ReconcileIO {
