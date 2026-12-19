@@ -761,7 +761,7 @@ describe("the books' settings and rates", () => {
       updated_at: AT,
     });
     // a state with no currency is the model's default
-    expect(settingsRow("set-1", { baseCurrency: "", baseCurrencyChangedAt: null, eInvoices: null, vatCountry: null, vatRates: null }, CREATED, AT).base_currency).toBe("EUR");
+    expect(settingsRow("set-1", { baseCurrency: "", baseCurrencyChangedAt: null, eInvoices: null, vatCountry: null, vatRates: null, business: null }, CREATED, AT).base_currency).toBe("EUR");
     expect(settingsState({ rates: [] })).toBeNull();
   });
 

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as I18n from "../../../../../editors/sektar/i18n/index.js";
 import { setLanguage } from "../../../../../editors/sektar/i18n/index.js";
 import { Route as BackfillsRoute } from "./backfills.js";
+import { Route as BusinessRoute } from "./business.js";
 import { Route as CurrencyRoute } from "./currency.js";
 import { Route as EInvoicesRoute } from "./e-invoices.js";
 import { Route as LanguageRoute } from "./language.js";
@@ -30,6 +31,7 @@ type Options = {
 const optionsOf = (route: { options: object }) => route.options as Options;
 
 const TABS = {
+  business: BusinessRoute,
   language: LanguageRoute,
   currency: CurrencyRoute,
   vat: VatRoute,
@@ -49,6 +51,7 @@ describe("settings tabs", () => {
       (r) => optionsOf(r).staticData.settings.label,
     );
     expect(labels).toEqual([
+      "Business",
       "Language",
       "Currency",
       "VAT",
@@ -64,6 +67,7 @@ describe("settings tabs", () => {
       (r) => optionsOf(r).staticData.settings.label,
     );
     expect(labels).toEqual([
+      "Unternehmen",
       "Sprache",
       "Währung",
       "USt.",

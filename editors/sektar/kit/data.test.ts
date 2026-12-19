@@ -6,17 +6,19 @@ import {
   createdBooksSettingsId,
   onBooksSettingsCreated,
   setBookCurrency,
+  setBusiness,
   setEInvoiceMode,
   setVat,
 } from "./data.js";
 
 const addDocument = vi.fn();
 const dispatchActions = vi.fn();
+const addFolder = vi.fn();
 
 vi.mock("@powerhousedao/reactor-browser", () => ({
+  addFolder: (...args: unknown[]) => addFolder(...args) as unknown,
   addDocument: (...args: unknown[]) => addDocument(...args) as unknown,
   dispatchActions: (...args: unknown[]) => dispatchActions(...args) as unknown,
-  addFolder: () => Promise.resolve({ id: "folder" }),
   loadDriveNodes: () => Promise.resolve([]),
 }));
 
@@ -36,6 +38,7 @@ function pendingCreate() {
 
 beforeEach(() => {
   addDocument.mockReset();
+  addFolder.mockReset().mockResolvedValue({ id: "f1" });
   dispatchActions.mockReset().mockResolvedValue(undefined);
 });
 
@@ -103,12 +106,68 @@ describe("the settings setters", () => {
       setVat(drive("d7"), null, "DE", null),
       setEInvoiceMode(drive("d7"), null, "OFF"),
       setBookCurrency(drive("d7"), null, "EUR"),
+      setBusiness(drive("d7"), null, { name: "Acme" }),
     ]);
     finish("c7");
-    await expect(writes).resolves.toEqual(["c7", "c7", "c7"]);
+    await expect(writes).resolves.toEqual(["c7", "c7", "c7", "c7"]);
     expect(addDocument).toHaveBeenCalledTimes(1);
-    expect(dispatchActions).toHaveBeenCalledTimes(3);
+    expect(dispatchActions).toHaveBeenCalledTimes(4);
     for (const [, id] of dispatchActions.mock.calls) expect(id).toBe("c7");
+  });
+});
+
+describe("setBusiness", () => {
+  it("rejects with the first error the reducer reports", async () => {
+    dispatchActions.mockImplementation(
+      (_a: unknown, _id: unknown, onErrors?: (e: Error[]) => void) => {
+        onErrors?.([new Error("bad country"), new Error("other")]);
+        return Promise.resolve(undefined);
+      },
+    );
+    await expect(
+      setBusiness(drive("d8"), "s8", { country: "Germany" }),
+    ).rejects.toThrow("bad country");
+  });
+
+  it("resolves with the document id when nothing is rejected", async () => {
+    await expect(setBusiness(drive("d8"), "s8", { city: "Berlin" })).resolves.toBe(
+      "s8",
+    );
+  });
+});
+
+describe("createInvoice payment instructions", () => {
+  const payment = {
+    meansCode: "58" as const,
+    account: "DE00123",
+    bic: null,
+    accountName: null,
+  };
+  const create = async (direction: "OUTGOING" | "INCOMING", pay?: typeof payment | null) => {
+    addDocument.mockResolvedValueOnce({ id: "i1" });
+    await createInvoice(drive("d9"), {
+      direction,
+      party: { name: "Customer" },
+      payment: pay,
+      lines: [],
+    });
+    const actions = dispatchActions.mock.calls[0][0] as { type: string }[];
+    return actions.filter((a) => a.type === "SET_PAYMENT_INSTRUCTIONS");
+  };
+
+  it("sets them on a sales invoice", async () => {
+    const found = await create("OUTGOING", payment);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ input: payment });
+  });
+
+  it("leaves a bill without them", async () => {
+    expect(await create("INCOMING", payment)).toHaveLength(0);
+  });
+
+  it("adds no action without a business IBAN", async () => {
+    expect(await create("OUTGOING", null)).toHaveLength(0);
+    expect(await create("OUTGOING")).toHaveLength(0);
   });
 });
 

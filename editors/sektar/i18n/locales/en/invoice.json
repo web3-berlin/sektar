@@ -24,6 +24,7 @@
     "fromContactHint": "Copies the contact's details onto the invoice",
     "noContact": "Not linked to a contact",
     "unnamedContact": "Unnamed contact",
+    "businessDetails": "Your business details: {{name}}",
     "lastInvoice": "Your details as on your last invoice: {{name}}",
     "useThem": "Use them",
     "name": "Name",

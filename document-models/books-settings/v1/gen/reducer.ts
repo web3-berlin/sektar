@@ -1,16 +1,19 @@
 import type { Reducer, StateReducer } from "document-model";
 import { createReducer, isDocumentAction } from "document-model";
 import type { BooksSettingsPHState } from "document-models/books-settings/v1";
+import type { SetBusinessAction } from "./business/actions.js";
 import type { SetBaseCurrencyAction } from "./currency/actions.js";
 import type { SetEInvoiceModeAction } from "./e-invoices/actions.js";
 import type { SetVatAction } from "./vat/actions.js";
 
+import { booksSettingsBusinessOperations } from "../src/reducers/business.js";
 import { booksSettingsCurrencyOperations } from "../src/reducers/currency.js";
 import { booksSettingsEInvoicesOperations } from "../src/reducers/e-invoices.js";
 import { booksSettingsVatOperations } from "../src/reducers/vat.js";
 
 import {
   SetBaseCurrencyInputSchema,
+  SetBusinessInputSchema,
   SetEInvoiceModeInputSchema,
   SetVatInputSchema,
 } from "./schema/zod.js";
@@ -65,6 +68,18 @@ const stateReducer: StateReducer<BooksSettingsPHState> = (
       booksSettingsVatOperations.setVatOperation(
         state.global,
         action as SetVatAction,
+        dispatch,
+      );
+
+      break;
+    }
+
+    case "SET_BUSINESS": {
+      memoizedSchema(SetBusinessInputSchema).parse(action.input);
+
+      booksSettingsBusinessOperations.setBusinessOperation(
+        state.global,
+        action as SetBusinessAction,
         dispatch,
       );
 

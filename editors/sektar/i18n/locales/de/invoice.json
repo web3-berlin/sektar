@@ -24,6 +24,7 @@
     "fromContactHint": "Übernimmt die Angaben des Kontakts in die Rechnung",
     "noContact": "Mit keinem Kontakt verknüpft",
     "unnamedContact": "Kontakt ohne Namen",
+    "businessDetails": "Ihre Unternehmensdaten: {{name}}",
     "lastInvoice": "Ihre Angaben wie auf Ihrer letzten Rechnung: {{name}}",
     "useThem": "Übernehmen",
     "name": "Name",

@@ -19,6 +19,7 @@ describe("books settings", () => {
       eInvoices: null,
       vatCountry: null,
       vatRates: null,
+      business: null,
     });
   });
 
@@ -34,6 +35,7 @@ describe("books settings", () => {
       eInvoices: null,
       vatCountry: null,
       vatRates: null,
+      business: null,
     });
   });
 

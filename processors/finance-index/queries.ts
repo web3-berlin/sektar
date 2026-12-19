@@ -1227,8 +1227,8 @@ export function toOurParty(json: string | null | undefined): OurParty | null {
 
 /**
  * Our details as the latest invoice in that direction has them (by issue
- * date, else creation): there is no company profile yet, so each new
- * invoice starts from the last one.
+ * date, else creation): the fallback for a new invoice when the business
+ * details (Settings → Business) have no name.
  */
 export function latestOurPartyQuery(db: FinanceQueryBuilder, direction: string) {
   return db

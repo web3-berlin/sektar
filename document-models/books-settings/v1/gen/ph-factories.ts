@@ -20,6 +20,7 @@ export function defaultGlobalState(): BooksSettingsGlobalState {
     eInvoices: null,
     vatCountry: null,
     vatRates: null,
+    business: null,
   };
 }
 

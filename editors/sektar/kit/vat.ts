@@ -120,16 +120,22 @@ const COUNTRY_MENTIONS: Record<"DE" | "BE", Mentions> = {
   },
 };
 
-/** The VAT profile of the books: unknown or no country is Belgium; saved rates win over the country's. */
+/** The VAT profile of the books: the VAT country, else the business country, else Belgium; saved rates win over the country's. */
 export function vatProfile(
   settings:
-    | { vatCountry?: string | null; vatRates?: readonly number[] | null }
+    | {
+        vatCountry?: string | null;
+        vatRates?: readonly number[] | null;
+        business?: { country?: string | null } | null;
+      }
     | null
     | undefined,
 ): VatProfile {
   const entry =
-    VAT_COUNTRIES.find((c) => c.country === settings?.vatCountry) ??
-    VAT_COUNTRIES[1];
+    VAT_COUNTRIES.find(
+      (c) =>
+        c.country === (settings?.vatCountry || settings?.business?.country),
+    ) ?? VAT_COUNTRIES[1];
   const rates = settings?.vatRates?.length ? settings.vatRates : entry.rates;
   return {
     country: entry.country,

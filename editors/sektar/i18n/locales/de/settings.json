@@ -1,5 +1,6 @@
 {
   "tabs": {
+    "business": "Unternehmen",
     "language": "Sprache",
     "currency": "Währung",
     "vat": "USt.",
@@ -17,6 +18,33 @@
     "label": "Sprache von Sektar",
     "hint": "Datum und Zahlen richten sich danach. Dieser Browser merkt sich Ihre Wahl.",
     "failed": "Die Sprache konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
+  "business": {
+    "groups": {
+      "business": "Unternehmen",
+      "tax": "Steuern",
+      "bank": "Bank"
+    },
+    "fields": {
+      "name": "Name",
+      "street": "Straße",
+      "additionalStreet": "Adresszusatz",
+      "postalCode": "PLZ",
+      "city": "Ort",
+      "region": "Region",
+      "country": "Land",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "vatId": "USt-IdNr.",
+      "taxNumber": "Steuernummer",
+      "registrationId": "Handelsregisternummer",
+      "iban": "IBAN",
+      "bic": "BIC",
+      "accountName": "Kontoinhaber"
+    },
+    "errors": {
+      "country": "„{{value}}“ ist kein Ländercode aus zwei Buchstaben"
+    }
   },
   "eInvoices": {
     "title": "E-Rechnungen",

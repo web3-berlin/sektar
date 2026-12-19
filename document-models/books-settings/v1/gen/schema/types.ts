@@ -67,6 +67,8 @@ export type BooksSettingsState = {
   baseCurrency: Scalars["String"]["output"];
   /** When the main currency last changed */
   baseCurrencyChangedAt: Maybe<Scalars["DateTime"]["output"]>;
+  /** Your own business details; null until entered */
+  business: Maybe<BusinessDetails>;
   /** When Sektar offers e-invoices; null means AUTOMATIC */
   eInvoices: Maybe<EInvoiceMode>;
   /** ISO 3166-1 alpha-2 country whose VAT rules the books follow; null means BE */
@@ -75,11 +77,65 @@ export type BooksSettingsState = {
   vatRates: Maybe<Array<Scalars["Float"]["output"]>>;
 };
 
+export type BusinessDetails = {
+  /** Account holder */
+  accountName: Maybe<Scalars["String"]["output"]>;
+  /** Address line 2 */
+  additionalStreet: Maybe<Scalars["String"]["output"]>;
+  /** BIC */
+  bic: Maybe<Scalars["String"]["output"]>;
+  /** City */
+  city: Maybe<Scalars["String"]["output"]>;
+  /** ISO 3166-1 alpha-2 country code */
+  country: Maybe<Scalars["String"]["output"]>;
+  /** Email address */
+  email: Maybe<Scalars["String"]["output"]>;
+  /** IBAN, upper case without spaces */
+  iban: Maybe<Scalars["String"]["output"]>;
+  /** Your business name */
+  name: Maybe<Scalars["String"]["output"]>;
+  /** Phone number */
+  phone: Maybe<Scalars["String"]["output"]>;
+  /** Postcode */
+  postalCode: Maybe<Scalars["String"]["output"]>;
+  /** Region or state */
+  region: Maybe<Scalars["String"]["output"]>;
+  /** Company registration number */
+  registrationId: Maybe<Scalars["String"]["output"]>;
+  /** Scheme of the company number */
+  registrationScheme: Maybe<Scalars["String"]["output"]>;
+  /** Street and house number */
+  street: Maybe<Scalars["String"]["output"]>;
+  /** Tax number as typed */
+  taxNumber: Maybe<Scalars["String"]["output"]>;
+  /** VAT number, upper case without spaces */
+  vatId: Maybe<Scalars["String"]["output"]>;
+};
+
 export type EInvoiceMode = "ALWAYS" | "AUTOMATIC" | "OFF";
 
 export type SetBaseCurrencyInput = {
   changedAt: Scalars["DateTime"]["input"];
   currency: Scalars["String"]["input"];
+};
+
+export type SetBusinessInput = {
+  accountName?: InputMaybe<Scalars["String"]["input"]>;
+  additionalStreet?: InputMaybe<Scalars["String"]["input"]>;
+  bic?: InputMaybe<Scalars["String"]["input"]>;
+  city?: InputMaybe<Scalars["String"]["input"]>;
+  country?: InputMaybe<Scalars["String"]["input"]>;
+  email?: InputMaybe<Scalars["String"]["input"]>;
+  iban?: InputMaybe<Scalars["String"]["input"]>;
+  name?: InputMaybe<Scalars["String"]["input"]>;
+  phone?: InputMaybe<Scalars["String"]["input"]>;
+  postalCode?: InputMaybe<Scalars["String"]["input"]>;
+  region?: InputMaybe<Scalars["String"]["input"]>;
+  registrationId?: InputMaybe<Scalars["String"]["input"]>;
+  registrationScheme?: InputMaybe<Scalars["String"]["input"]>;
+  street?: InputMaybe<Scalars["String"]["input"]>;
+  taxNumber?: InputMaybe<Scalars["String"]["input"]>;
+  vatId?: InputMaybe<Scalars["String"]["input"]>;
 };
 
 export type SetEInvoiceModeInput = {

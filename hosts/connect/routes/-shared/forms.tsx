@@ -19,6 +19,11 @@ import {
   type NewInvoiceLine,
 } from "../../../../editors/sektar/kit/data.js";
 import {
+  businessPayment,
+  ourDetails,
+  useBusiness,
+} from "../../../../editors/sektar/kit/business.js";
+import {
   partyFromContactRow,
   useAccountRows,
   useBookSettings,
@@ -73,10 +78,13 @@ export function NewInvoicePanel({
 }) {
   const { t } = useTranslation(["invoice", "common"]);
   // The pickers read the finance index: the active contacts, and our details
-  // as the latest invoice in the direction has them.
+  // as the latest invoice in the direction has them (the fallback when the
+  // business details have no name).
   const contacts = useContactOptions(drive);
   const [direction, setDirection] = useState<InvoiceDirection>(initial);
-  const us = useLatestOurParty(direction, drive);
+  const last = useLatestOurParty(direction, drive);
+  const { business } = useBusiness();
+  const us = ourDetails(business, last);
   const profile = useVatProfile();
   const [contactId, setContactId] = useState("");
   const [name, setName] = useState("");
@@ -119,6 +127,7 @@ export function NewInvoicePanel({
       direction,
       party: contact ? partyFromContactRow(contact) : { name: partyName.trim() },
       us: us ?? undefined,
+      payment: businessPayment(business),
       currency,
       reference: reference.trim() || null,
       notes: notes.trim() || null,

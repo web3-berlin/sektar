@@ -30,6 +30,7 @@ export const initialGlobalState: BooksSettingsGlobalState = {
   eInvoices: null,
   vatCountry: null,
   vatRates: null,
+  business: null,
 };
 export const initialLocalState: BooksSettingsLocalState = {};
 

@@ -4,6 +4,7 @@
  */
 import { baseActions } from "document-model";
 import {
+  booksSettingsBusinessActions,
   booksSettingsCurrencyActions,
   booksSettingsEInvoicesActions,
   booksSettingsVatActions,
@@ -16,4 +17,5 @@ export const actions = {
   ...booksSettingsCurrencyActions,
   ...booksSettingsEInvoicesActions,
   ...booksSettingsVatActions,
+  ...booksSettingsBusinessActions,
 };

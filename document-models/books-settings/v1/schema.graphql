@@ -25,6 +25,41 @@ enum EInvoiceMode {
   OFF
 }
 
+type BusinessDetails {
+  "Your business name"
+  name: String
+  "Street and house number"
+  street: String
+  "Address line 2"
+  additionalStreet: String
+  "Postcode"
+  postalCode: String
+  "City"
+  city: String
+  "Region or state"
+  region: String
+  "ISO 3166-1 alpha-2 country code"
+  country: String
+  "VAT number, upper case without spaces"
+  vatId: String
+  "Tax number as typed"
+  taxNumber: String
+  "Company registration number"
+  registrationId: String
+  "Scheme of the company number"
+  registrationScheme: String
+  "Email address"
+  email: String
+  "Phone number"
+  phone: String
+  "IBAN, upper case without spaces"
+  iban: String
+  "BIC"
+  bic: String
+  "Account holder"
+  accountName: String
+}
+
 type BooksSettingsState {
   "The currency the books add up in (ISO 4217)"
   baseCurrency: String!
@@ -36,6 +71,8 @@ type BooksSettingsState {
   vatCountry: String
   "The VAT rates offered, the standard rate first; null means the country's rates"
   vatRates: [Float!]
+  "Your own business details; null until entered"
+  business: BusinessDetails
 }
 
 # currency
@@ -56,4 +93,25 @@ input SetEInvoiceModeInput {
 input SetVatInput {
   country: String!
   rates: [Float!]
+}
+
+# business
+
+input SetBusinessInput {
+  name: String
+  street: String
+  additionalStreet: String
+  postalCode: String
+  city: String
+  region: String
+  country: String
+  vatId: String
+  taxNumber: String
+  registrationId: String
+  registrationScheme: String
+  email: String
+  phone: String
+  iban: String
+  bic: String
+  accountName: String
 }

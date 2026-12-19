@@ -3,8 +3,10 @@
 import * as z from "zod";
 import type {
   BooksSettingsState,
+  BusinessDetails,
   EInvoiceMode,
   SetBaseCurrencyInput,
+  SetBusinessInput,
   SetEInvoiceModeInput,
   SetVatInput,
 } from "./types.js";
@@ -31,9 +33,34 @@ export function BooksSettingsStateSchema(): z.ZodObject<
     __typename: z.literal("BooksSettingsState").optional(),
     baseCurrency: z.string(),
     baseCurrencyChangedAt: z.iso.datetime().nullish(),
+    business: z.lazy(() => BusinessDetailsSchema().nullish()),
     eInvoices: EInvoiceModeSchema.nullish(),
     vatCountry: z.string().nullish(),
     vatRates: z.array(z.number()).nullish(),
+  });
+}
+
+export function BusinessDetailsSchema(): z.ZodObject<
+  Properties<BusinessDetails>
+> {
+  return z.object({
+    __typename: z.literal("BusinessDetails").optional(),
+    accountName: z.string().nullish(),
+    additionalStreet: z.string().nullish(),
+    bic: z.string().nullish(),
+    city: z.string().nullish(),
+    country: z.string().nullish(),
+    email: z.string().nullish(),
+    iban: z.string().nullish(),
+    name: z.string().nullish(),
+    phone: z.string().nullish(),
+    postalCode: z.string().nullish(),
+    region: z.string().nullish(),
+    registrationId: z.string().nullish(),
+    registrationScheme: z.string().nullish(),
+    street: z.string().nullish(),
+    taxNumber: z.string().nullish(),
+    vatId: z.string().nullish(),
   });
 }
 
@@ -43,6 +70,29 @@ export function SetBaseCurrencyInputSchema(): z.ZodObject<
   return z.object({
     changedAt: z.iso.datetime(),
     currency: z.string(),
+  });
+}
+
+export function SetBusinessInputSchema(): z.ZodObject<
+  Properties<SetBusinessInput>
+> {
+  return z.object({
+    accountName: z.string().nullish(),
+    additionalStreet: z.string().nullish(),
+    bic: z.string().nullish(),
+    city: z.string().nullish(),
+    country: z.string().nullish(),
+    email: z.string().nullish(),
+    iban: z.string().nullish(),
+    name: z.string().nullish(),
+    phone: z.string().nullish(),
+    postalCode: z.string().nullish(),
+    region: z.string().nullish(),
+    registrationId: z.string().nullish(),
+    registrationScheme: z.string().nullish(),
+    street: z.string().nullish(),
+    taxNumber: z.string().nullish(),
+    vatId: z.string().nullish(),
   });
 }
 
