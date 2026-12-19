@@ -644,6 +644,7 @@
     "supplier": "Lieferant",
     "pickContact": "– Kontakt wählen oder Namen eingeben –",
     "yourReference": "Ihre Referenz / Bestellnummer",
+    "currency": "Währung",
     "unitPrice": "Einzelpreis",
     "removeLine": "Position entfernen",
     "addLine": "Position hinzufügen",

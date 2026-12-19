@@ -21,9 +21,17 @@ import {
 import {
   partyFromContactRow,
   useAccountRows,
+  useBookSettings,
+  useContactActivity,
   useContactOptions,
   useLatestOurParty,
 } from "../../../../editors/sektar/kit/finance-index.js";
+import { CURRENCIES } from "../../../../editors/sektar/kit/invoice.js";
+import {
+  chosenInvoiceCurrency,
+  defaultInvoiceCurrency,
+  lastOutgoingCurrency,
+} from "../../../../editors/sektar/kit/invoice-currency.js";
 import {
   CATEGORY,
   CATEGORY_ORDER,
@@ -74,6 +82,8 @@ export function NewInvoicePanel({
   const [name, setName] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
+  // The default follows the chosen client; a currency picked here stays.
+  const [pickedCurrency, setPickedCurrency] = useState<string | null>(null);
   // A line's rate is null until one is picked: the standard rate, whenever
   // the books' settings arrive.
   const [lines, setLines] = useState<
@@ -82,6 +92,15 @@ export function NewInvoicePanel({
   const [busy, setBusy] = useState(false);
   const contact = contacts.find((c) => c.id === contactId);
   const partyName = contact?.name ?? name;
+  const activity = useContactActivity(direction === "OUTGOING" ? contactId : null, drive);
+  const bookCurrency = useBookSettings(drive)?.bookCurrency;
+  const currency = chosenInvoiceCurrency(
+    pickedCurrency,
+    defaultInvoiceCurrency({
+      lastClientCurrency: lastOutgoingCurrency(activity?.invoices),
+      bookCurrency,
+    }),
+  );
   const valid =
     partyName.trim() &&
     lines.some((l) => l.description.trim() && l.quantity > 0);
@@ -100,6 +119,7 @@ export function NewInvoicePanel({
       direction,
       party: contact ? partyFromContactRow(contact) : { name: partyName.trim() },
       us: us ?? undefined,
+      currency,
       reference: reference.trim() || null,
       notes: notes.trim() || null,
       lines: lines
@@ -153,6 +173,21 @@ export function NewInvoicePanel({
           {pool.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label={t("newForm.currency")}>
+        <Select
+          value={currency}
+          onChange={(e) => setPickedCurrency(e.target.value)}
+        >
+          {!CURRENCIES.includes(currency) && (
+            <option value={currency}>{currency}</option>
+          )}
+          {CURRENCIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
             </option>
           ))}
         </Select>
