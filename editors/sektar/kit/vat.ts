@@ -1,6 +1,7 @@
 // The books' VAT: which rates an invoice line offers and which legal
 // mentions go with a line without VAT, decided by the VAT country.
 import type { VatCategory } from "document-models/invoice";
+import { currentLanguage } from "../i18n/index.js";
 
 export type VatPreset = { code: string; text: string };
 export type VatProfile = {
@@ -12,13 +13,33 @@ export type VatProfile = {
 
 type Mentions = Partial<Record<VatCategory, readonly VatPreset[]>>;
 
+/** A country's name in the app's language. */
+function countryName(code: string): string {
+  return (
+    new Intl.DisplayNames([currentLanguage()], { type: "region" }).of(code) ??
+    code
+  );
+}
+
 export const VAT_COUNTRIES: readonly {
   country: "DE" | "BE";
   label: string;
   rates: readonly number[];
 }[] = [
-  { country: "DE", label: "Germany", rates: [19, 7] },
-  { country: "BE", label: "Belgium", rates: [21, 12, 6] },
+  {
+    country: "DE",
+    get label() {
+      return countryName("DE");
+    },
+    rates: [19, 7],
+  },
+  {
+    country: "BE",
+    get label() {
+      return countryName("BE");
+    },
+    rates: [21, 12, 6],
+  },
 ];
 
 /** Mentions that hold in every EU country. */
@@ -141,6 +162,22 @@ export function vatFromGross(gross: number, rate: number): number {
   return Math.round((gross * rate * 100) / (100 + rate)) / 100;
 }
 
+/** Why a list of rates is refused: the screen words it in the app's language. */
+export class RatesError extends Error {
+  constructor(
+    readonly code: "notARate" | "duplicate",
+    /** The part that is no rate (`notARate`). */
+    readonly value = "",
+  ) {
+    super(
+      code === "duplicate"
+        ? "Each rate can be listed once"
+        : `"${value}" is not a rate: use numbers from 0 to under 100, like 19, 7`,
+    );
+    this.name = "RatesError";
+  }
+}
+
 /** "19, 7" becomes [19, 7]; empty means "the country's rates" (null). */
 export function parseRates(input: string): number[] | null {
   if (input.trim() === "") return null;
@@ -148,14 +185,11 @@ export function parseRates(input: string): number[] | null {
     const text = part.trim();
     const rate = /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
     if (!(rate >= 0 && rate < 100)) {
-      throw new Error(
-        `"${text}" is not a rate: use numbers from 0 to under 100, like 19, 7`,
-      );
+      throw new RatesError("notARate", text);
     }
     return rate;
   });
-  if (new Set(rates).size !== rates.length)
-    throw new Error("Each rate can be listed once");
+  if (new Set(rates).size !== rates.length) throw new RatesError("duplicate");
   return rates;
 }
 

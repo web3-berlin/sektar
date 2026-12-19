@@ -20,6 +20,10 @@ import {
 import { eInvoiceRequirement, type EInvoiceRules } from "./einvoice/requirement.js";
 import type { AttachmentClient } from "./files.js";
 import type { BadgeTone } from "./format.js";
+import { t as translate } from "../i18n/index.js";
+
+/** `invoice.json`'s texts, for code that is not a component. */
+const tr = (key: string, options?: Record<string, unknown>): string => translate(key, { ns: "invoice", ...options });
 
 /* ------------------------------------------------------------------- VAT */
 
@@ -30,13 +34,13 @@ export const VAT_CATEGORIES: readonly {
   code: string;
   hint: string;
 }[] = [
-  { value: "STANDARD", label: "Standard rate", short: "VAT", code: "S", hint: "VAT is charged at a rate" },
-  { value: "ZERO_RATED", label: "Zero rated", short: "0 %", code: "Z", hint: "Taxable at a rate of 0 %" },
-  { value: "EXEMPT", label: "Exempt", short: "Exempt", code: "E", hint: "Exempt by law; say which article" },
-  { value: "REVERSE_CHARGE", label: "Reverse charge", short: "Reverse charge", code: "AE", hint: "The buyer accounts for the VAT" },
-  { value: "INTRA_COMMUNITY", label: "Intra-community supply", short: "Intra-EU", code: "K", hint: "A supply to a business in another EU country" },
-  { value: "EXPORT", label: "Export outside the EU", short: "Export", code: "G", hint: "Goods leaving the EU" },
-  { value: "OUTSIDE_SCOPE", label: "Outside the scope of VAT", short: "Out of scope", code: "O", hint: "Not subject to VAT here at all" },
+  { value: "STANDARD", get label() { return tr("vatCategories.STANDARD.label"); }, get short() { return tr("vatCategories.STANDARD.short"); }, code: "S", get hint() { return tr("vatCategories.STANDARD.hint"); } },
+  { value: "ZERO_RATED", get label() { return tr("vatCategories.ZERO_RATED.label"); }, get short() { return tr("vatCategories.ZERO_RATED.short"); }, code: "Z", get hint() { return tr("vatCategories.ZERO_RATED.hint"); } },
+  { value: "EXEMPT", get label() { return tr("vatCategories.EXEMPT.label"); }, get short() { return tr("vatCategories.EXEMPT.short"); }, code: "E", get hint() { return tr("vatCategories.EXEMPT.hint"); } },
+  { value: "REVERSE_CHARGE", get label() { return tr("vatCategories.REVERSE_CHARGE.label"); }, get short() { return tr("vatCategories.REVERSE_CHARGE.short"); }, code: "AE", get hint() { return tr("vatCategories.REVERSE_CHARGE.hint"); } },
+  { value: "INTRA_COMMUNITY", get label() { return tr("vatCategories.INTRA_COMMUNITY.label"); }, get short() { return tr("vatCategories.INTRA_COMMUNITY.short"); }, code: "K", get hint() { return tr("vatCategories.INTRA_COMMUNITY.hint"); } },
+  { value: "EXPORT", get label() { return tr("vatCategories.EXPORT.label"); }, get short() { return tr("vatCategories.EXPORT.short"); }, code: "G", get hint() { return tr("vatCategories.EXPORT.hint"); } },
+  { value: "OUTSIDE_SCOPE", get label() { return tr("vatCategories.OUTSIDE_SCOPE.label"); }, get short() { return tr("vatCategories.OUTSIDE_SCOPE.short"); }, code: "O", get hint() { return tr("vatCategories.OUTSIDE_SCOPE.hint"); } },
 ];
 
 export function vatCategory(value: VatCategory) {
@@ -51,17 +55,17 @@ export function vatLabel(line: Pick<InvoiceLine, "vatCategory" | "vatRate">): st
 /* --------------------------------------------------------------- payment */
 
 export const PAYMENT_MEANS: readonly { code: string; label: string }[] = [
-  { code: "58", label: "SEPA credit transfer" },
-  { code: "30", label: "Credit transfer" },
-  { code: "59", label: "SEPA direct debit" },
-  { code: "48", label: "Card payment" },
-  { code: "10", label: "Cash" },
-  { code: "ZZZ", label: "Other, described below" },
+  { code: "58", get label() { return tr("paymentMeans.58"); } },
+  { code: "30", get label() { return tr("paymentMeans.30"); } },
+  { code: "59", get label() { return tr("paymentMeans.59"); } },
+  { code: "48", get label() { return tr("paymentMeans.48"); } },
+  { code: "10", get label() { return tr("paymentMeans.10"); } },
+  { code: "ZZZ", get label() { return tr("paymentMeans.ZZZ"); } },
 ];
 
 export function meansLabel(code: string | null | undefined): string | null {
   if (!code) return null;
-  return PAYMENT_MEANS.find((m) => m.code === code)?.label ?? `Means ${code}`;
+  return PAYMENT_MEANS.find((m) => m.code === code)?.label ?? tr("paymentMeans.unknown", { code });
 }
 
 /** Credit transfers name the account to pay to (BR-61). */
@@ -77,18 +81,18 @@ export function formatAccount(account: string | null | undefined): string {
 
 /** ISO 6523 schemes for company numbers and Peppol addresses, the common ones first. */
 export const SCHEMES: readonly { code: string; label: string }[] = [
-  { code: "0208", label: "0208 · Belgian company number (KBO/BCE)" },
-  { code: "9925", label: "9925 · Belgian VAT number" },
-  { code: "0106", label: "0106 · Dutch KvK number" },
-  { code: "0190", label: "0190 · Dutch OIN" },
-  { code: "0184", label: "0184 · Danish CVR number" },
-  { code: "0183", label: "0183 · Swiss UID number" },
-  { code: "0009", label: "0009 · French SIRET" },
-  { code: "0002", label: "0002 · French SIRENE" },
-  { code: "0204", label: "0204 · German Leitweg-ID" },
-  { code: "9930", label: "9930 · German VAT number" },
-  { code: "0088", label: "0088 · GLN (GS1)" },
-  { code: "0060", label: "0060 · DUNS" },
+  { code: "0208", get label() { return `0208 · ${tr("schemes.0208")}`; } },
+  { code: "9925", get label() { return `9925 · ${tr("schemes.9925")}`; } },
+  { code: "0106", get label() { return `0106 · ${tr("schemes.0106")}`; } },
+  { code: "0190", get label() { return `0190 · ${tr("schemes.0190")}`; } },
+  { code: "0184", get label() { return `0184 · ${tr("schemes.0184")}`; } },
+  { code: "0183", get label() { return `0183 · ${tr("schemes.0183")}`; } },
+  { code: "0009", get label() { return `0009 · ${tr("schemes.0009")}`; } },
+  { code: "0002", get label() { return `0002 · ${tr("schemes.0002")}`; } },
+  { code: "0204", get label() { return `0204 · ${tr("schemes.0204")}`; } },
+  { code: "9930", get label() { return `9930 · ${tr("schemes.9930")}`; } },
+  { code: "0088", get label() { return `0088 · ${tr("schemes.0088")}`; } },
+  { code: "0060", get label() { return `0060 · ${tr("schemes.0060")}`; } },
 ];
 
 export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "CAD", "AUD", "JPY"];
@@ -118,14 +122,14 @@ export function fmtNumber(n: number | null | undefined, maxDecimals = 6): string
 /* ----------------------------------------------------------------- units */
 
 export const UNITS: readonly { code: string; label: string; plural: string }[] = [
-  { code: "C62", label: "unit", plural: "units" },
-  { code: "HUR", label: "hour", plural: "hours" },
-  { code: "DAY", label: "day", plural: "days" },
-  { code: "MON", label: "month", plural: "months" },
-  { code: "ANN", label: "year", plural: "years" },
-  { code: "KMT", label: "km", plural: "km" },
-  { code: "KGM", label: "kg", plural: "kg" },
-  { code: "LS", label: "lump sum", plural: "lump sums" },
+  { code: "C62", get label() { return tr("units.C62", { count: 1 }); }, get plural() { return tr("units.C62", { count: 2 }); } },
+  { code: "HUR", get label() { return tr("units.HUR", { count: 1 }); }, get plural() { return tr("units.HUR", { count: 2 }); } },
+  { code: "DAY", get label() { return tr("units.DAY", { count: 1 }); }, get plural() { return tr("units.DAY", { count: 2 }); } },
+  { code: "MON", get label() { return tr("units.MON", { count: 1 }); }, get plural() { return tr("units.MON", { count: 2 }); } },
+  { code: "ANN", get label() { return tr("units.ANN", { count: 1 }); }, get plural() { return tr("units.ANN", { count: 2 }); } },
+  { code: "KMT", get label() { return tr("units.KMT", { count: 1 }); }, get plural() { return tr("units.KMT", { count: 2 }); } },
+  { code: "KGM", get label() { return tr("units.KGM", { count: 1 }); }, get plural() { return tr("units.KGM", { count: 2 }); } },
+  { code: "LS", get label() { return tr("units.LS", { count: 1 }); }, get plural() { return tr("units.LS", { count: 2 }); } },
 ];
 
 export function unitLabel(code: string, quantity = 1): string {
@@ -137,12 +141,12 @@ export function unitLabel(code: string, quantity = 1): string {
 /* ------------------------------------------------------------ attachments */
 
 export const ATTACHMENT_ROLES: readonly { value: AttachmentRole; label: string }[] = [
-  { value: "ISSUED_COPY", label: "Invoice as sent" },
-  { value: "SOURCE", label: "Editable original" },
-  { value: "SUPPORTING", label: "Supporting document" },
-  { value: "RECEIPT", label: "Receipt" },
-  { value: "TIMESHEET", label: "Timesheet" },
-  { value: "OTHER", label: "Other" },
+  { value: "ISSUED_COPY", get label() { return tr("attachmentRoles.ISSUED_COPY"); } },
+  { value: "SOURCE", get label() { return tr("attachmentRoles.SOURCE"); } },
+  { value: "SUPPORTING", get label() { return tr("attachmentRoles.SUPPORTING"); } },
+  { value: "RECEIPT", get label() { return tr("attachmentRoles.RECEIPT"); } },
+  { value: "TIMESHEET", get label() { return tr("attachmentRoles.TIMESHEET"); } },
+  { value: "OTHER", get label() { return tr("attachmentRoles.OTHER"); } },
 ];
 
 export function roleLabel(role: AttachmentRole): string {
@@ -280,6 +284,10 @@ export type Check = {
   section: "parties" | "details" | "currency" | "lines" | "vat" | "payment" | "attachments";
 };
 
+/** Which party a check is about, for the cards that flag it: messages are translated, so the text cannot say. */
+const PARTY_OF = new WeakMap<Check, "seller" | "buyer">();
+export const checkParty = (check: Check): "seller" | "buyer" | undefined => PARTY_OF.get(check);
+
 export const CHECK_TONE: Record<Check["level"], BadgeTone> = {
   error: "danger",
   warning: "warning",
@@ -300,25 +308,28 @@ export function invoiceChecks(
 ): Check[] {
   const german = rules === "zugferd";
   const out: Check[] = [];
-  const add = (level: Check["level"], section: Check["section"], text: string) =>
-    out.push({ level, section, text });
+  const add = (level: Check["level"], section: Check["section"], text: string, party?: "seller" | "buyer") => {
+    const check: Check = { level, section, text };
+    if (party) PARTY_OF.set(check, party);
+    out.push(check);
+  };
   const cats = new Set(state.lines.map((l) => l.vatCategory));
 
-  if (state.lines.length === 0) add("error", "lines", "Add at least one line.");
-  if (!state.seller.name) add("error", "parties", "The seller needs a name.");
-  if (!state.buyer.name) add("error", "parties", "The buyer needs a name.");
-  if (!hasAddress(state.seller)) add("error", "parties", "The seller's address needs a country.");
-  if (!hasAddress(state.buyer)) add("error", "parties", "The buyer's address needs a country.");
+  if (state.lines.length === 0) add("error", "lines", tr("check.noLines"));
+  if (!state.seller.name) add("error", "parties", tr("check.sellerName"), "seller");
+  if (!state.buyer.name) add("error", "parties", tr("check.buyerName"), "buyer");
+  if (!hasAddress(state.seller)) add("error", "parties", tr("check.sellerAddress"), "seller");
+  if (!hasAddress(state.buyer)) add("error", "parties", tr("check.buyerAddress"), "buyer");
   if (german) {
     const { vatId, taxNumber, registrationId } = state.seller;
     // BR-S-02 and siblings (Z, E, AE): a VAT number or a tax number; a company number is not enough.
     const taxed = (["STANDARD", "ZERO_RATED", "EXEMPT", "REVERSE_CHARGE"] as const).some((c) => cats.has(c));
     // BR-IC-02, BR-G-02: the VAT number.
     if ((cats.has("INTRA_COMMUNITY") || cats.has("EXPORT")) && !vatId)
-      add("error", "parties", "Intra-community supplies and exports need the seller's VAT number.");
+      add("error", "parties", tr("check.intraSellerVat"), "seller");
     // BR-CO-26: out of scope, any of the three identifies the seller.
     else if (taxed ? !vatId && !taxNumber : !vatId && !registrationId && !taxNumber)
-      add("error", "parties", "The seller's VAT number or tax number is missing.");
+      add("error", "parties", tr("check.sellerVatOrTax"), "seller");
     if (
       cats.size === 1 &&
       cats.has("OUTSIDE_SCOPE") &&
@@ -326,34 +337,34 @@ export function invoiceChecks(
       !state.seller.taxNumber &&
       !state.seller.registrationId
     )
-      add("error", "parties", "An e-invoice outside the scope of VAT can't carry the seller's VAT number: add the seller's tax number or company number.");
+      add("error", "parties", tr("check.oosSellerVat"), "seller");
   } else if (!state.seller.vatId && [...cats].some((c) => c !== "OUTSIDE_SCOPE"))
-    add("error", "parties", "The seller's VAT number is missing.");
+    add("error", "parties", tr("check.sellerVat"), "seller");
   if (state.seller.vatId && !/^[A-Z]{2}/.test(state.seller.vatId))
-    add(german ? "error" : "warning", "parties", "A VAT number starts with its country code, such as BE.");
+    add(german ? "error" : "warning", "parties", tr("check.vatPrefix"));
   if (state.buyer.vatId && !/^[A-Z]{2}/.test(state.buyer.vatId))
-    add(german ? "error" : "warning", "parties", "The buyer's VAT number starts with its country code, such as BE.");
+    add(german ? "error" : "warning", "parties", tr("check.buyerVatPrefix"), "buyer");
 
   for (const c of cats) {
     if (CATEGORY_NEEDS_REASON[c] && !state.vatReasons.some((r) => r.category === c))
-      add("error", "vat", `${vatCategory(c).label} lines need the legal mention that explains why no VAT is charged.`);
+      add("error", "vat", tr("check.needsReason", { category: vatCategory(c).label }));
   }
   if (cats.has("REVERSE_CHARGE") && !state.buyer.vatId && !state.buyer.registrationId)
-    add("error", "parties", "A reverse charge needs the buyer's VAT or company number.");
+    add("error", "parties", tr("check.reverseBuyer"), "buyer");
   if (cats.has("INTRA_COMMUNITY")) {
-    if (!state.buyer.vatId) add("error", "parties", "An intra-community supply needs the buyer's VAT number.");
+    if (!state.buyer.vatId) add("error", "parties", tr("check.intraBuyerVat"), "buyer");
     if (!state.deliveredAt && !state.period)
-      add("error", "details", "An intra-community supply needs a delivery date or a period.");
+      add("error", "details", tr("check.intraDelivery"));
   }
   if (cats.has("OUTSIDE_SCOPE")) {
     if (cats.size > 1)
-      add("error", "lines", "Out-of-scope lines cannot share an invoice with other VAT categories.");
+      add("error", "lines", tr("check.oosMixed"));
     if (!german && (state.seller.vatId || state.buyer.vatId))
-      add("warning", "parties", "An out-of-scope invoice carries no VAT numbers; Peppol refuses them.");
+      add("warning", "parties", tr("check.oosPeppol"));
   }
 
   if (state.vatCurrency && findRate(state.exchangeRates, state.currency, state.vatCurrency) === null)
-    add("error", "currency", `VAT is reported in ${state.vatCurrency}: add the ${state.vatCurrency}–${state.currency} rate.`);
+    add("error", "currency", tr("check.vatCurrencyRate", { vat: state.vatCurrency, currency: state.currency }));
   const missingRates = new Set<string>();
   for (const line of state.lines) {
     const o = line.original;
@@ -361,31 +372,31 @@ export function invoiceChecks(
       missingRates.add(o.currency);
   }
   for (const c of missingRates)
-    add("error", "currency", `Re-billed costs in ${c} need a ${c}–${state.currency} rate.`);
+    add("error", "currency", tr("check.rebillRate", { from: c, to: state.currency }));
 
   if (state.kind === "CREDIT_NOTE" && state.precedingInvoices.length === 0)
-    add("warning", "details", "Say which invoice this credit note corrects.");
+    add("warning", "details", tr("check.creditCorrects"));
   if (isCreditTransfer(state.paymentInstructions.meansCode) && !state.paymentInstructions.account)
-    add("error", "payment", "A credit transfer needs the account to pay to.");
+    add("error", "payment", tr("check.transferAccount"));
   if (!state.paymentInstructions.meansCode && state.direction === "OUTGOING")
-    add("warning", "payment", "Say how to pay: the payment means and the account.");
+    add("warning", "payment", tr("check.sayHow"));
   if (german && state.paymentInstructions.account && !state.paymentInstructions.meansCode)
-    add("error", "payment", "Choose the payment means, so the account goes into the e-invoice.");
+    add("error", "payment", tr("check.chooseMeans"));
   if (german && state.paymentInstructions.meansCode === "59")
-    add("error", "payment", "Direct debit can't go into an e-invoice from Sektar yet: choose another payment means.");
+    add("error", "payment", tr("check.directDebit"));
   // BR-CO-25 reads the amount due as the e-invoice shows it: as issued, before any payment.
   const totals = computeTotals(german ? { ...state, payments: [] } : state);
   if (totals.due > 0 && !state.dueAt && !state.paymentTerms && (german || state.status !== "DRAFT"))
-    add(german ? "error" : "warning", "details", "Give a due date or payment terms.");
+    add(german ? "error" : "warning", "details", tr("check.dueOrTerms"));
   if (!german && !state.references.buyerReference && !state.references.orderReference)
-    add("warning", "details", "Peppol asks for the buyer's reference or an order reference.");
+    add("warning", "details", tr("check.peppolReference"));
   if (!state.deliveredAt && !state.period) {
     if (german)
-      add("warning", "details", "German invoices say when the service was delivered: add a delivery date or a period.");
-    else add("info", "details", "A delivery date or a service period is recommended.");
+      add("warning", "details", tr("check.germanDelivery"));
+    else add("info", "details", tr("check.recommendDelivery"));
   }
   if (!german && !state.buyer.endpointId && state.direction === "OUTGOING")
-    add("info", "parties", "Without the buyer's Peppol address the invoice cannot be sent over Peppol.");
+    add("info", "parties", tr("check.noEndpoint"));
   const notPeppol = [...state.attachments, ...state.lines.flatMap((l) => l.attachments)].filter(
     (a) => !PEPPOL_ATTACHMENT_TYPES.has(a.mimeType),
   );
@@ -393,7 +404,7 @@ export function invoiceChecks(
     add(
       "info",
       "attachments",
-      `${notPeppol.length === 1 ? "One attachment is" : `${notPeppol.length} attachments are`} not a PDF, image, CSV or spreadsheet: Peppol carries ${notPeppol.length === 1 ? "it" : "them"} as a link only.`,
+      tr("check.notPeppol", { count: notPeppol.length }),
     );
   return out;
 }

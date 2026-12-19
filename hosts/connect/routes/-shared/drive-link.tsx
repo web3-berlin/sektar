@@ -4,9 +4,11 @@
 import { useDrives } from "@powerhousedao/reactor-browser";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { findDrive } from "../../../../processors/drives/index.js";
 
 export function OpenDrive({ slug, label }: { slug: string; label: string }) {
+  const { t } = useTranslation("settings");
   const drives = useDrives();
   const navigate = useNavigate();
   const drive = findDrive(drives, slug);
@@ -20,7 +22,7 @@ export function OpenDrive({ slug, label }: { slug: string; label: string }) {
   }, [drive, navigate]);
   return (
     <p className="sk-text-muted">
-      {drive ? `Opening ${label}…` : "Connecting…"}
+      {drive ? t("drive.opening", { label }) : t("drive.connecting")}
     </p>
   );
 }

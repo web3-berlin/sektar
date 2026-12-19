@@ -2,6 +2,7 @@
 // Escape, so typing never dispatches a half-written value. Locked (an issued
 // invoice) they read as plain text: what was invoiced is fixed.
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { fromDateInput, toDateInput } from "../../kit/format.js";
 import { fmtNumber, parseNumber } from "../../kit/invoice.js";
 import { cx } from "../../kit/ui.js";
@@ -130,6 +131,7 @@ export function NumberField({
   suffix?: ReactNode;
   min?: number;
 }) {
+  const { t } = useTranslation("invoice");
   const c = useCommit(value ?? null, (v) => fmtNumber(v));
   const [error, setError] = useState<string | null>(null);
   if (common.locked)
@@ -145,11 +147,11 @@ export function NumberField({
     const raw = c.draft.trim();
     const next = raw ? parseNumber(raw) : null;
     if (raw && next === null) {
-      setError("Not a number");
+      setError(t("fields.notANumber"));
       return;
     }
     if (next !== null && min !== undefined && next < min) {
-      setError(`At least ${min}`);
+      setError(t("fields.atLeast", { min }));
       return;
     }
     setError(null);
@@ -261,6 +263,7 @@ export function Section({
   flags?: number;
   children: ReactNode;
 }) {
+  const { t } = useTranslation("invoice");
   return (
     <section className="sk-file-section sk-inv-section" id={`inv-${id}`} data-section={id}>
       <header className="sk-inv-section__header">
@@ -269,7 +272,7 @@ export function Section({
             {title}
             {count !== undefined && <span className="sk-pane__count">{count}</span>}
             {!!flags && (
-              <span className="sk-inv-flag" title={`${flags} to check`}>
+              <span className="sk-inv-flag" title={t("fields.toCheck", { count: flags })}>
                 {flags}
               </span>
             )}

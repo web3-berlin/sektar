@@ -17,6 +17,7 @@ import {
   type VatCategory,
 } from "document-models/invoice";
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useInvoiceNumbers, type InvoiceNumberRow } from "../../kit/finance-index.js";
 import { bytes, fileKind } from "../../kit/files.js";
 import { fmtDate, fromDateInput, money, PAYMENT_METHOD, toDateInput } from "../../kit/format.js";
@@ -55,6 +56,7 @@ export function DetailsSection({
   /** Paid or void: nothing changes */
   closed: boolean;
 }) {
+  const { t } = useTranslation("invoice");
   const [refsOpen, setRefsOpen] = useState(
     () => !!(state.references.orderReference || state.references.contractReference || state.references.projectReference),
   );
@@ -68,76 +70,76 @@ export function DetailsSection({
             value={state.kind}
             onChange={(kind) => header({ kind })}
             options={[
-              { value: "INVOICE", label: "Invoice" },
-              { value: "CREDIT_NOTE", label: "Credit note" },
+              { value: "INVOICE", label: t("details.invoice") },
+              { value: "CREDIT_NOTE", label: t("details.creditNote") },
             ]}
           />
           <Segmented
             value={state.direction}
             onChange={(direction) => header({ direction })}
             options={[
-              { value: "OUTGOING", label: "We bill" },
-              { value: "INCOMING", label: "We are billed" },
+              { value: "OUTGOING", label: t("details.weBill") },
+              { value: "INCOMING", label: t("details.weAreBilled") },
             ]}
           />
         </div>
       )}
       <TextField
         className="sk-inv-form__wide"
-        label="Subject"
+        label={t("details.subject")}
         value={state.subject}
-        placeholder="What it is for, e.g. Powerhouse expenses, January 2026"
+        placeholder={t("details.subjectPlaceholder")}
         locked={locked}
         onCommit={(subject) => header({ subject })}
       />
-      <ReadField label={state.kind === "CREDIT_NOTE" ? "Credit note no." : "Invoice no."} value={state.number ?? <span className="sk-text-muted">Given when issued</span>} />
-      <ReadField label="Issue date" value={state.issuedAt ? fmtDate(state.issuedAt) : <span className="sk-text-muted">Set when issued</span>} />
+      <ReadField label={state.kind === "CREDIT_NOTE" ? t("details.creditNoteNo") : t("details.invoiceNo")} value={state.number ?? <span className="sk-text-muted">{t("details.givenWhenIssued")}</span>} />
+      <ReadField label={t("details.issueDate")} value={state.issuedAt ? fmtDate(state.issuedAt) : <span className="sk-text-muted">{t("details.setWhenIssued")}</span>} />
       <DateField
-        label="Delivery date"
-        hint={locked ? undefined : "When the goods or service were delivered"}
+        label={t("details.deliveryDate")}
+        hint={locked ? undefined : t("details.deliveryHint")}
         value={state.deliveredAt}
         readValue={state.deliveredAt && fmtDate(state.deliveredAt)}
         locked={locked}
         onCommit={(deliveredAt) => header({ deliveredAt })}
       />
       <DateField
-        label="Due date"
+        label={t("details.dueDate")}
         value={state.dueAt}
         readValue={state.dueAt && fmtDate(state.dueAt)}
         locked={closed}
         onCommit={(dueAt) => header({ dueAt })}
       />
       <DateField
-        label="Period from"
+        label={t("details.periodFrom")}
         value={state.period?.start}
         readValue={state.period?.start && fmtDate(state.period.start)}
         locked={locked}
         onCommit={(periodStart) => header({ periodStart })}
       />
       <DateField
-        label="Period to"
+        label={t("details.periodTo")}
         value={state.period?.end}
         readValue={state.period?.end && fmtDate(state.period.end)}
         locked={locked}
         onCommit={(periodEnd) => header({ periodEnd })}
       />
       <TextField
-        label="Their reference"
-        hint={locked ? undefined : "The buyer's reference or PO; Peppol asks for one of the two"}
+        label={t("details.theirReference")}
+        hint={locked ? undefined : t("details.theirReferenceHint")}
         value={r.buyerReference}
         locked={locked}
         onCommit={(buyerReference) => header({ buyerReference })}
       />
       {refsOpen || locked ? (
         <>
-          <TextField label="Order" value={r.orderReference} locked={locked} onCommit={(orderReference) => header({ orderReference })} />
-          <TextField label="Contract" value={r.contractReference} locked={locked} onCommit={(contractReference) => header({ contractReference })} />
-          <TextField label="Project" value={r.projectReference} locked={locked} onCommit={(projectReference) => header({ projectReference })} />
+          <TextField label={t("details.order")} value={r.orderReference} locked={locked} onCommit={(orderReference) => header({ orderReference })} />
+          <TextField label={t("details.contract")} value={r.contractReference} locked={locked} onCommit={(contractReference) => header({ contractReference })} />
+          <TextField label={t("details.project")} value={r.projectReference} locked={locked} onCommit={(projectReference) => header({ projectReference })} />
         </>
       ) : (
         <div className="sk-inv-form__end">
           <Button variant="link" size="sm" onClick={() => setRefsOpen(true)}>
-            Order, contract or project reference
+            {t("details.moreReferences")}
           </Button>
         </div>
       )}
@@ -147,6 +149,7 @@ export function DetailsSection({
 }
 
 function PrecedingInvoices({ state, dispatch, locked }: { state: InvoiceState; dispatch: Dispatch; locked: boolean }) {
+  const { t } = useTranslation("invoice");
   // The numbered invoices of the direction, from the finance index.
   const numbers = useInvoiceNumbers(state.direction);
   const pool = numbers.filter(
@@ -167,15 +170,15 @@ function PrecedingInvoices({ state, dispatch, locked }: { state: InvoiceState; d
     );
   return (
     <div className="sk-inv-form__wide sk-inv-preceding">
-      <span className="sk-label">Corrects</span>
-      {state.precedingInvoices.length === 0 && <span className="sk-small sk-text-muted">No invoice yet</span>}
+      <span className="sk-label">{t("details.corrects")}</span>
+      {state.precedingInvoices.length === 0 && <span className="sk-small sk-text-muted">{t("details.noInvoiceYet")}</span>}
       <ul className="sk-inv-tokens">
         {state.precedingInvoices.map((p) => (
           <li key={p.id} className="sk-inv-token">
             {p.number}
             {p.issuedAt && <span className="sk-caption"> · {fmtDate(p.issuedAt)}</span>}
             {!locked && (
-              <button type="button" aria-label={`Remove ${p.number}`} onClick={() => dispatch(actions.removePrecedingInvoice({ id: p.id }))}>
+              <button type="button" aria-label={t("details.removeNumber", { number: p.number })} onClick={() => dispatch(actions.removePrecedingInvoice({ id: p.id }))}>
                 ×
               </button>
             )}
@@ -192,7 +195,7 @@ function PrecedingInvoices({ state, dispatch, locked }: { state: InvoiceState; d
                 if (row?.number) add(row, row.number);
               }}
             >
-              <option value="">Pick an invoice…</option>
+              <option value="">{t("details.pickInvoice")}</option>
               {pool.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.number} · {fmtDate(i.issuedAt)}
@@ -200,7 +203,7 @@ function PrecedingInvoices({ state, dispatch, locked }: { state: InvoiceState; d
               ))}
             </Select>
           )}
-          <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type its number" />
+          <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("details.typeNumber")} />
           <Button
             size="sm"
             variant="secondary"
@@ -210,7 +213,7 @@ function PrecedingInvoices({ state, dispatch, locked }: { state: InvoiceState; d
               setTyped("");
             }}
           >
-            Add
+            {t("details.add")}
           </Button>
         </div>
       )}
@@ -221,6 +224,7 @@ function PrecedingInvoices({ state, dispatch, locked }: { state: InvoiceState; d
 /* -------------------------------------------------------------- currency */
 
 export function CurrencySection({ state, dispatch, locked }: { state: InvoiceState; dispatch: Dispatch; locked: boolean }) {
+  const { t } = useTranslation("invoice");
   const [editing, setEditing] = useState<Partial<ExchangeRate> | null>(null);
   const cur = state.currency;
   // Pairs the invoice needs a rate for and does not have yet.
@@ -238,12 +242,12 @@ export function CurrencySection({ state, dispatch, locked }: { state: InvoiceSta
     <div className="sk-inv-form">
       {locked ? (
         <>
-          <ReadField label="Invoice currency" value={cur} />
-          <ReadField label="VAT reported in" value={state.vatCurrency ?? cur} />
+          <ReadField label={t("currency.invoiceCurrency")} value={cur} />
+          <ReadField label={t("currency.vatReportedIn")} value={state.vatCurrency ?? cur} />
         </>
       ) : (
         <>
-          <Field label="Invoice currency" hint="What the customer pays in">
+          <Field label={t("currency.invoiceCurrency")} hint={t("currency.invoiceCurrencyHint")}>
             <Select value={cur} onChange={(e) => dispatch(actions.setCurrency({ currency: e.target.value, ...(state.vatCurrency === e.target.value ? { vatCurrency: null } : {}) }))}>
               {!CURRENCIES.includes(cur) && <option value={cur}>{cur}</option>}
               {CURRENCIES.map((c) => (
@@ -253,9 +257,9 @@ export function CurrencySection({ state, dispatch, locked }: { state: InvoiceSta
               ))}
             </Select>
           </Field>
-          <Field label="VAT reported in" hint="For an invoice in a foreign currency: the VAT total in yours">
+          <Field label={t("currency.vatReportedIn")} hint={t("currency.vatReportedHint")}>
             <Select value={state.vatCurrency ?? ""} onChange={(e) => dispatch(actions.setCurrency({ vatCurrency: e.target.value || null }))}>
-              <option value="">{cur}, the invoice currency</option>
+              <option value="">{t("currency.sameAsInvoice", { currency: cur })}</option>
               {options(cur).map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -266,10 +270,10 @@ export function CurrencySection({ state, dispatch, locked }: { state: InvoiceSta
         </>
       )}
       <div className="sk-inv-form__wide">
-        <span className="sk-label">Exchange rates</span>
+        <span className="sk-label">{t("currency.exchangeRates")}</span>
         {state.exchangeRates.length === 0 && missing.length === 0 && (
           <p className="sk-small sk-text-muted sk-inv-quiet">
-            None needed: every amount is in {cur}. Re-billed costs in another currency and VAT reported in another currency use a rate from here.
+            {t("currency.noneNeeded", { currency: cur })}
           </p>
         )}
         {state.exchangeRates.length > 0 && (
@@ -296,7 +300,7 @@ export function CurrencySection({ state, dispatch, locked }: { state: InvoiceSta
                 {!locked && (
                   <span className="sk-file-row__actions">
                     <Button size="sm" variant="ghost" onClick={() => dispatch(actions.removeExchangeRate({ base: r.base, quote: r.quote }))}>
-                      Remove
+                      {t("currency.remove")}
                     </Button>
                   </span>
                 )}
@@ -308,11 +312,11 @@ export function CurrencySection({ state, dispatch, locked }: { state: InvoiceSta
           <div className="sk-inv-actions">
             {missing.map((c) => (
               <Button key={c} size="sm" variant="soft" icon="plus" onClick={() => setEditing({ base: c, quote: cur })}>
-                {c} → {cur} rate
+                {t("currency.rateFor", { from: c, to: cur })}
               </Button>
             ))}
             <Button size="sm" variant="ghost" icon="plus" onClick={() => setEditing({ base: state.vatCurrency ?? "EUR", quote: cur === "EUR" ? "USD" : cur })}>
-              Add a rate
+              {t("currency.addRate")}
             </Button>
           </div>
         )}
@@ -340,6 +344,8 @@ function RateModal({
   onClose: () => void;
   onSave: (rate: { base: string; quote: string; rate: number; date: string | null; source: string | null }) => void;
 }) {
+  const { t } = useTranslation("invoice");
+  const { t: common } = useTranslation("common");
   const [base, setBase] = useState(initial.base ?? "EUR");
   const [quote, setQuote] = useState(initial.quote ?? "USD");
   const [rate, setRate] = useState(initial.rate ? fmtNumber(initial.rate) : "");
@@ -347,22 +353,22 @@ function RateModal({
   const [source, setSource] = useState(initial.source ?? "");
   const n = parseNumber(rate);
   const problem =
-    base === quote ? "Pick two different currencies" : n === null || n <= 0 ? "The rate is a positive number" : null;
+    base === quote ? t("currency.problemSame") : n === null || n <= 0 ? t("currency.problemPositive") : null;
   return (
     <Modal
-      title="Exchange rate"
+      title={t("currency.modalTitle")}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {common("actions.cancel")}
           </Button>
           <Button
             variant="primary"
             disabled={!!problem}
             onClick={() => onSave({ base, quote, rate: n ?? 0, date: date ? fromDateInput(date) : null, source: source.trim() || null })}
           >
-            Save
+            {common("actions.save")}
           </Button>
         </>
       }
@@ -370,10 +376,10 @@ function RateModal({
       <div className="sk-inv-form">
         <div className="sk-inv-form__wide sk-inv-ratebox">
           <span className="sk-inv-ratebox__one">1</span>
-          <CurrencyPicker value={base} onChange={setBase} label="From" />
+          <CurrencyPicker value={base} onChange={setBase} label={t("currency.from")} />
           <span className="sk-inv-ratebox__eq">=</span>
-          <Input className="sk-inv-ratebox__rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="1,173094" autoFocus aria-label="Rate" />
-          <CurrencyPicker value={quote} onChange={setQuote} label="To" />
+          <Input className="sk-inv-ratebox__rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="1,173094" autoFocus aria-label={t("currency.rate")} />
+          <CurrencyPicker value={quote} onChange={setQuote} label={t("currency.to")} />
           <Button
             size="sm"
             variant="ghost"
@@ -383,7 +389,7 @@ function RateModal({
               if (n) setRate(fmtNumber(1 / n));
             }}
           >
-            Swap
+            {t("currency.swap")}
           </Button>
         </div>
         {n !== null && n > 0 && base !== quote && (
@@ -391,10 +397,10 @@ function RateModal({
             1 {quote} = {fmtNumber(1 / n)} {base}
           </p>
         )}
-        <Field label="Date" hint="The day the rate applies to">
+        <Field label={t("currency.date")} hint={t("currency.dateHint")}>
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label="Source" hint="ECB, the bank, the contract…">
+        <Field label={t("currency.source")} hint={t("currency.sourceHint")}>
           <Input value={source} onChange={(e) => setSource(e.target.value)} />
         </Field>
         {problem && rate && <p className="sk-small sk-text-danger sk-inv-form__wide">{problem}</p>}
@@ -419,6 +425,7 @@ function CurrencyPicker({ value, onChange, label }: { value: string; onChange: (
 /* ------------------------------------------------------------------- VAT */
 
 export function VatSection({ state, dispatch, locked }: { state: InvoiceState; dispatch: Dispatch; locked: boolean }) {
+  const { t: tr } = useTranslation("invoice");
   const t = computeTotals(state);
   const cur = state.currency;
   const used = [...new Set(state.lines.map((l) => l.vatCategory))];
@@ -430,9 +437,9 @@ export function VatSection({ state, dispatch, locked }: { state: InvoiceState; d
         <table className="sk-table sk-table--compact sk-inv-vat__table">
           <thead>
             <tr>
-              <th>Category</th>
-              <th className="is-num">Taxable</th>
-              <th className="is-num">VAT</th>
+              <th>{tr("vat.category")}</th>
+              <th className="is-num">{tr("vat.taxable")}</th>
+              <th className="is-num">{tr("vat.vat")}</th>
             </tr>
           </thead>
           <tbody>
@@ -450,7 +457,7 @@ export function VatSection({ state, dispatch, locked }: { state: InvoiceState; d
           </tbody>
         </table>
       ) : (
-        <p className="sk-small sk-text-muted">The breakdown appears with the first line.</p>
+        <p className="sk-small sk-text-muted">{tr("vat.breakdownLater")}</p>
       )}
       {needing.map((c) => (
         <ReasonEditor key={c} category={c} state={state} dispatch={dispatch} locked={locked} />
@@ -459,10 +466,10 @@ export function VatSection({ state, dispatch, locked }: { state: InvoiceState; d
         orphans.map((r) => (
           <div key={r.category} className="sk-inv-hintbar">
             <span className="sk-small">
-              A mention for {vatCategory(r.category).label.toLowerCase()} remains, but no line uses it.
+              {tr("vat.orphan", { category: tr(`vatCategories.${r.category}.lower`) })}
             </span>
             <Button size="sm" variant="ghost" onClick={() => dispatch(actions.removeVatReason({ category: r.category }))}>
-              Remove it
+              {tr("vat.removeIt")}
             </Button>
           </div>
         ))}
@@ -471,6 +478,7 @@ export function VatSection({ state, dispatch, locked }: { state: InvoiceState; d
 }
 
 function ReasonEditor({ category, state, dispatch, locked }: { category: VatCategory; state: InvoiceState; dispatch: Dispatch; locked: boolean }) {
+  const { t } = useTranslation("invoice");
   const reason = state.vatReasons.find((r) => r.category === category);
   const presets = useVatProfile().mentions(category);
   const [text, setText] = useState(reason?.text ?? "");
@@ -480,14 +488,14 @@ function ReasonEditor({ category, state, dispatch, locked }: { category: VatCate
   if (locked)
     return (
       <div className="sk-inv-reason">
-        <span className="sk-label">{label}: legal mention</span>
-        <p className="sk-inv-reason__text">{reason?.text ?? reason?.code ?? <span className="sk-text-danger">None</span>}</p>
+        <span className="sk-label">{t("vat.legalMention", { category: label })}</span>
+        <p className="sk-inv-reason__text">{reason?.text ?? reason?.code ?? <span className="sk-text-danger">{t("vat.none")}</span>}</p>
         {reason?.code && <span className="sk-caption">{reason.code}</span>}
       </div>
     );
   return (
     <div className={cx("sk-inv-reason", !reason && "is-missing")}>
-      <span className="sk-label sk-label--required">{label}: why no VAT</span>
+      <span className="sk-label sk-label--required">{t("vat.whyNoVat", { category: label })}</span>
       {presets.length > 0 && (
         <span className="sk-inv-presets">
           {presets.map((p) => (
@@ -506,9 +514,9 @@ function ReasonEditor({ category, state, dispatch, locked }: { category: VatCate
           ))}
         </span>
       )}
-      <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="The mention as it appears on the invoice" />
+      <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("vat.mentionPlaceholder")} />
       <div className="sk-inv-reason__foot">
-        <Input className="sk-inv-reason__code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="VATEX code" aria-label="VATEX code" />
+        <Input className="sk-inv-reason__code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder={t("vat.vatexCode")} aria-label={t("vat.vatexCode")} />
         <span className="sk-grow" />
         {dirty && (
           <Button
@@ -517,7 +525,7 @@ function ReasonEditor({ category, state, dispatch, locked }: { category: VatCate
             disabled={!text.trim() && !code.trim()}
             onClick={() => dispatch(actions.setVatReason({ category, text: text.trim() || null, code: code.trim() || null }))}
           >
-            Save the mention
+            {t("vat.saveMention")}
           </Button>
         )}
       </div>
@@ -540,17 +548,18 @@ export function PaymentSection({
   closed: boolean;
   onRecord: () => void;
 }) {
+  const { t: tr } = useTranslation("invoice");
   const p = state.paymentInstructions;
   const set = (patch: Parameters<typeof actions.setPaymentInstructions>[0]) => dispatch(actions.setPaymentInstructions(patch));
   const t = computeTotals(state);
   return (
     <div className="sk-inv-form">
       {locked ? (
-        <ReadField label="Means" value={PAYMENT_MEANS.find((m) => m.code === p.meansCode)?.label ?? p.meansCode} />
+        <ReadField label={tr("payment.means")} value={PAYMENT_MEANS.find((m) => m.code === p.meansCode)?.label ?? p.meansCode} />
       ) : (
-        <Field label="Means">
+        <Field label={tr("payment.means")}>
           <Select value={p.meansCode ?? ""} onChange={(e) => set({ meansCode: e.target.value || null })}>
-            <option value="">Not said</option>
+            <option value="">{tr("payment.notSaid")}</option>
             {PAYMENT_MEANS.map((m) => (
               <option key={m.code} value={m.code}>
                 {m.label}
@@ -559,22 +568,22 @@ export function PaymentSection({
           </Select>
         </Field>
       )}
-      <TextField label="Account" hint={locked ? undefined : "An IBAN, or a wallet address"} mono value={p.account} display={formatAccount(p.account)} locked={locked} onCommit={(account) => set({ account })} />
-      <TextField label="In the name of" value={p.accountName} locked={locked} onCommit={(accountName) => set({ accountName })} />
+      <TextField label={tr("payment.account")} hint={locked ? undefined : tr("payment.accountHint")} mono value={p.account} display={formatAccount(p.account)} locked={locked} onCommit={(account) => set({ account })} />
+      <TextField label={tr("payment.inTheNameOf")} value={p.accountName} locked={locked} onCommit={(accountName) => set({ accountName })} />
       <TextField label="BIC" value={p.bic} upper locked={locked} onCommit={(bic) => set({ bic })} />
-      <TextField label="Payment reference" placeholder={state.number ?? "The invoice number"} value={p.remittance} locked={locked} onCommit={(remittance) => set({ remittance })} />
-      <TextField label="Payment terms" placeholder="30 days" value={state.paymentTerms} locked={closed} onCommit={(paymentTerms) => dispatch(actions.setHeader({ paymentTerms }))} />
+      <TextField label={tr("payment.reference")} placeholder={state.number ?? tr("payment.referencePlaceholder")} value={p.remittance} locked={locked} onCommit={(remittance) => set({ remittance })} />
+      <TextField label={tr("payment.terms")} placeholder={tr("payment.termsPlaceholder")} value={state.paymentTerms} locked={closed} onCommit={(paymentTerms) => dispatch(actions.setHeader({ paymentTerms }))} />
       {p.meansCode === "ZZZ" || p.meansText ? (
-        <TextField className="sk-inv-form__wide" label="How to pay" value={p.meansText} locked={locked} onCommit={(meansText) => set({ meansText })} />
+        <TextField className="sk-inv-form__wide" label={tr("payment.howToPay")} value={p.meansText} locked={locked} onCommit={(meansText) => set({ meansText })} />
       ) : null}
 
       {state.status !== "DRAFT" && (
         <div className="sk-inv-form__wide sk-inv-payments">
           <span className="sk-label">
-            Payments
+            {tr("payment.payments")}
             <span className="sk-caption">
               {" "}
-              · {money(t.paid, state.currency)} of {money(t.gross + t.rounding, state.currency)}
+              · {tr("payment.paidOf", { paid: money(t.paid, state.currency), total: money(t.gross + t.rounding, state.currency) })}
             </span>
           </span>
           {state.payments.length > 0 && (
@@ -593,7 +602,7 @@ export function PaymentSection({
                   {state.status !== "VOID" && (
                     <span className="sk-file-row__actions">
                       <Button size="sm" variant="ghost" onClick={() => dispatch(actions.removePayment({ id: pay.id }))}>
-                        Remove
+                        {tr("payment.remove")}
                       </Button>
                     </span>
                   )}
@@ -604,7 +613,7 @@ export function PaymentSection({
           {state.status === "OPEN" && (
             <div className="sk-inv-actions">
               <Button size="sm" variant="secondary" icon="check" onClick={onRecord}>
-                Record a payment
+                {tr("payment.record")}
               </Button>
             </div>
           )}
@@ -632,6 +641,7 @@ export function AttachmentSection({
   active: string | null;
   onShow: (id: string) => void;
 }) {
+  const { t } = useTranslation("invoice");
   const client = useAttachments();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -639,7 +649,7 @@ export function AttachmentSection({
   const add = (files: File[]) => {
     if (!client || !files.length) return;
     setError(null);
-    setBusy(`Storing ${files.length === 1 ? files[0].name : `${files.length} files`}…`);
+    setBusy(files.length === 1 ? t("docs.storing", { name: files[0].name }) : t("docs.storingFiles", { count: files.length }));
     (async () => {
       for (const f of files) await attachFile(client, documentId, f, { role: guessRole(f, state, false) });
     })()
@@ -671,18 +681,18 @@ export function AttachmentSection({
       {open && (
         <div className={cx("sk-inv-docs__add", state.attachments.length === 0 && "is-empty")}>
           <Button variant="secondary" icon="upload" disabled={!client || busy !== null} onClick={() => input.current?.click()}>
-            Add documents
+            {t("docs.add")}
           </Button>
           <span className="sk-caption">
             {client
-              ? "Or drop them here: the PDF as sent, the editable original, timesheets, supporting material"
-              : "Documents need a switchboard behind the drive"}
+              ? t("docs.dropHint")
+              : t("docs.noSwitchboard")}
           </span>
         </div>
       )}
       {onLines > 0 && (
         <span className="sk-caption">
-          And {onLines} receipt{onLines === 1 ? "" : "s"} on the lines.
+          {t("docs.onLines", { count: onLines })}
         </span>
       )}
       {busy && <p className="sk-caption">{busy}</p>}
@@ -704,6 +714,7 @@ function AttachmentRow({
   onShow: () => void;
   dispatch: Dispatch;
 }) {
+  const { t } = useTranslation("invoice");
   const setRole = (role: AttachmentRole) => dispatch(actions.updateAttachment({ id: a.id, role }));
   return (
     <li className={cx("sk-file-row", active && "is-active")}>
@@ -712,26 +723,26 @@ function AttachmentRow({
         <span className="sk-file-row__body">
           <span className="sk-file-row__name">{a.fileName}</span>
           <span className="sk-file-row__meta">
-            {[roleLabel(a.role), a.description, bytes(a.sizeBytes), `added ${fmtDate(a.addedAt)}`].filter(Boolean).join(" · ")}
+            {[roleLabel(a.role), a.description, bytes(a.sizeBytes), t("docs.added", { date: fmtDate(a.addedAt) })].filter(Boolean).join(" · ")}
           </span>
         </span>
       </button>
       {open && (
         <span className="sk-file-row__actions">
           <Menu
-            label="Document actions"
+            label={t("docs.actions")}
             align="end"
             items={[
               ...ATTACHMENT_ROLES.map((r, i) => ({
                 label: r.label,
-                section: i === 0 ? "What it is" : undefined,
+                section: i === 0 ? t("docs.whatItIs") : undefined,
                 active: r.value === a.role,
                 onSelect: () => setRole(r.value),
               })),
-              { label: "Remove", danger: true, section: "This document", onSelect: () => dispatch(actions.removeAttachment({ id: a.id })) },
+              { label: t("docs.remove"), danger: true, section: t("docs.thisDocument"), onSelect: () => dispatch(actions.removeAttachment({ id: a.id })) },
             ]}
             trigger={(isOpen, toggle) => (
-              <button type="button" className="sk-more" aria-haspopup="menu" aria-expanded={isOpen} aria-label="Document actions" onClick={toggle}>
+              <button type="button" className="sk-more" aria-haspopup="menu" aria-expanded={isOpen} aria-label={t("docs.actions")} onClick={toggle}>
                 <span />
               </button>
             )}
@@ -745,12 +756,13 @@ function AttachmentRow({
 /* ----------------------------------------------------------------- notes */
 
 export function NotesSection({ state, dispatch, closed }: { state: InvoiceState; dispatch: Dispatch; closed: boolean }) {
+  const { t } = useTranslation("invoice");
   return (
     <TextField
-      label="Notes on the invoice"
+      label={t("notes.label")}
       multiline
       value={state.notes}
-      placeholder="Thanks for your business"
+      placeholder={t("notes.placeholder")}
       locked={closed}
       onCommit={(notes) => dispatch(actions.setHeader({ notes }))}
     />

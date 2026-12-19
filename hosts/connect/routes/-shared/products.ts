@@ -5,7 +5,10 @@ import iconMintLight from "../../../../editors/sektar/design/app-icons/sektar-ap
 import iconSageDark from "../../../../editors/sektar/design/app-icons/sektar-app-icon-sage-dark.svg";
 import iconSageLight from "../../../../editors/sektar/design/app-icons/sektar-app-icon-sage-light.svg";
 import type { IconName } from "../../../../editors/sektar/kit/ui.js";
+import { t } from "../../../../editors/sektar/i18n/index.js";
 import { findDrive } from "../../../../processors/drives/index.js";
+
+const tr = (key: string): string => t(key, { ns: "common" });
 
 // The Sektar products this app ships, in the design system's order. One
 // account, one shell: the lockup in the sidebar switches between them and the
@@ -56,34 +59,34 @@ export type Product = {
 export const PRODUCTS: readonly Product[] = [
   {
     id: "productivity",
-    name: "Productivity Center",
-    lead: "Mail, calendar, tasks and projects for the whole team in one place.",
+    get name() { return tr("products.productivity.name"); },
+    get lead() { return tr("products.productivity.lead"); },
     home: "/productivity",
     icon: { light: iconSageLight, dark: iconSageDark },
     nav: [
-      { to: "/productivity", label: "Welcome", icon: "dashboard" },
+      { to: "/productivity", get label() { return tr("products.labels.welcome"); }, icon: "dashboard" },
       // The Mail drive (hosts/*: slug "mail", drive app email-workspace)
       {
         to: "/d/mail",
-        label: "Mail",
+        get label() { return tr("products.labels.mail"); },
         icon: "mail",
       },
       // The Calendar drive (hosts/switchboard: slug "calendar", drive app calendar)
       {
         to: "/d/calendar",
-        label: "Calendar",
+        get label() { return tr("products.labels.calendar"); },
         icon: "calendar",
         app: "calendar",
       },
       // Everyone the business deals with
-      { to: "/contacts", label: "Contacts", icon: "customers" },
+      { to: "/contacts", get label() { return tr("products.labels.contacts"); }, icon: "customers" },
       // The Files drive (hosts/*: slug "files", drive app files)
-      { to: "/d/files", label: "Files", icon: "folder" },
+      { to: "/d/files", get label() { return tr("products.labels.files"); }, icon: "folder" },
     ],
     // The Workflows drive: Settings links to it (settings/workflows.tsx)
     drive: {
       slug: "workflows",
-      label: "Workflows",
+      get label() { return tr("products.labels.workflows"); },
       editor: "workflow-studio",
       inSidebar: false,
     },
@@ -91,7 +94,7 @@ export const PRODUCTS: readonly Product[] = [
       // The Integrations drive (hosts/switchboard: slug "integrations", drive app integrations)
       {
         to: "/d/integrations",
-        label: "Integrations",
+        get label() { return tr("products.labels.integrations"); },
         icon: "sync",
       },
     ],
@@ -100,37 +103,37 @@ export const PRODUCTS: readonly Product[] = [
       // Settings links to it (settings/backfills.tsx)
       {
         to: "/d/backfills",
-        label: "Backfills",
+        get label() { return tr("products.labels.backfills"); },
         icon: "download",
       },
     ],
   },
   {
     id: "finance",
-    name: "Finance Operations",
-    lead: "Track, plan and automate the money side of the business.",
+    get name() { return tr("products.finance.name"); },
+    get lead() { return tr("products.finance.lead"); },
     home: "/finops/dashboard",
     icon: { light: iconForestLight, dark: iconForestDark },
     nav: [
-      { to: "/finops/dashboard", label: "Dashboard", icon: "dashboard" },
+      { to: "/finops/dashboard", get label() { return tr("products.labels.dashboard"); }, icon: "dashboard" },
       {
         to: "/finops/transactions",
-        label: "Transactions",
+        get label() { return tr("products.labels.transactions"); },
         icon: "transactions",
       },
-      { to: "/finops/invoices", label: "Invoices", icon: "invoice" },
+      { to: "/finops/invoices", get label() { return tr("products.labels.invoices"); }, icon: "invoice" },
     ],
-    drive: { slug: "sektar", label: "Business drive", editor: "sektar" },
+    drive: { slug: "sektar", get label() { return tr("products.labels.businessDrive"); }, editor: "sektar" },
   },
   {
     id: "travel",
-    name: "Business Travel",
-    lead: "Every trip in one place: why, where, how you got there and what it cost.",
+    get name() { return tr("products.travel.name"); },
+    get lead() { return tr("products.travel.lead"); },
     home: "/travel",
     icon: { light: iconMintLight, dark: iconMintDark },
-    nav: [{ to: "/travel", label: "Overview", icon: "dashboard" }],
+    nav: [{ to: "/travel", get label() { return tr("products.labels.overview"); }, icon: "dashboard" }],
     // The Trips drive (hosts/*: slug "trips", drive app trips)
-    drive: { slug: "trips", label: "Trips", editor: "trips" },
+    drive: { slug: "trips", get label() { return tr("products.labels.trips"); }, editor: "trips" },
   },
 ];
 

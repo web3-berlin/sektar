@@ -19,16 +19,17 @@ import type {
 } from "document-models/bank-account";
 import type { ExpenseReportState } from "document-models/expense-report";
 import { useEffect, useState } from "react";
+import { appLocale, appNumberLocale, t } from "../i18n/index.js";
 
 /* ------------------------------------------------------------------ money */
 
 export function money(
   amount: number,
   currency = "EUR",
-  opts: { signed?: boolean; compact?: boolean } = {},
+  opts: { signed?: boolean; compact?: boolean; locale?: string } = {},
 ): string {
   const abs = Math.abs(amount);
-  const text = new Intl.NumberFormat("en-IE", {
+  const text = new Intl.NumberFormat(opts.locale ?? appNumberLocale(), {
     style: "currency",
     currency,
     maximumFractionDigits: opts.compact && abs >= 10_000 ? 0 : 2,
@@ -47,10 +48,10 @@ export function money(
 export function moneyOrNumber(
   amount: number,
   currency: string | null | undefined,
-  opts: { signed?: boolean } = {},
+  opts: { signed?: boolean; locale?: string } = {},
 ): string {
   if (currency) return money(amount, currency, opts);
-  const text = new Intl.NumberFormat("en-IE", {
+  const text = new Intl.NumberFormat(opts.locale ?? appNumberLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Math.abs(amount));
@@ -66,25 +67,28 @@ export function round2(n: number): number {
 
 const DAY = 86_400_000;
 
-export function fmtDate(iso: string | null | undefined): string {
+/** The locale's medium date: 31 Dec 2026, 31.12.2026. */
+export function fmtDate(
+  iso: string | null | undefined,
+  locale = appLocale(),
+): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-GB", {
+  return new Date(iso).toLocaleDateString(locale, { dateStyle: "medium" });
+}
+
+export function fmtShortDate(
+  iso: string | null | undefined,
+  locale = appLocale(),
+): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
-    year: "numeric",
   });
 }
 
-export function fmtShortDate(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-  });
-}
-
-export function fmtMonth(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
+export function fmtMonth(iso: string, locale = appLocale()): string {
+  return new Date(iso).toLocaleDateString(locale, {
     month: "short",
     year: "2-digit",
   });
@@ -101,10 +105,12 @@ export function relativeDays(
 ): string {
   if (!iso) return "";
   const diff = Math.round((Date.parse(iso) - now) / DAY);
-  if (diff === 0) return "today";
-  if (diff === 1) return "tomorrow";
-  if (diff === -1) return "yesterday";
-  return diff > 0 ? `in ${diff} days` : `${-diff} days ago`;
+  if (diff === 0) return t("relative.today");
+  if (diff === 1) return t("relative.tomorrow");
+  if (diff === -1) return t("relative.yesterday");
+  return diff > 0
+    ? t("relative.inDays", { count: diff })
+    : t("relative.daysAgo", { count: -diff });
 }
 
 export function toDateInput(iso: string | null | undefined): string {
@@ -154,10 +160,30 @@ export const INVOICE_STATUS: Record<
   InvoiceStatus,
   { label: string; tone: BadgeTone }
 > = {
-  DRAFT: { label: "Draft", tone: "outline" },
-  OPEN: { label: "Open", tone: "info" },
-  PAID: { label: "Paid", tone: "success" },
-  VOID: { label: "Void", tone: "neutral" },
+  DRAFT: {
+    get label() {
+      return t("status.DRAFT", { ns: "invoice" });
+    },
+    tone: "outline",
+  },
+  OPEN: {
+    get label() {
+      return t("status.OPEN", { ns: "invoice" });
+    },
+    tone: "info",
+  },
+  PAID: {
+    get label() {
+      return t("status.PAID", { ns: "invoice" });
+    },
+    tone: "success",
+  },
+  VOID: {
+    get label() {
+      return t("status.VOID", { ns: "invoice" });
+    },
+    tone: "neutral",
+  },
 };
 
 export const INVOICE_DIRECTION: Record<
@@ -220,10 +246,18 @@ export const CONTACT_KIND: Record<
 };
 
 export const PAYMENT_METHOD: Record<PaymentMethod, string> = {
-  BANK_TRANSFER: "Bank transfer",
-  CARD: "Card",
-  CASH: "Cash",
-  OTHER: "Other",
+  get BANK_TRANSFER() {
+    return t("paymentMethod.BANK_TRANSFER", { ns: "invoice" });
+  },
+  get CARD() {
+    return t("paymentMethod.CARD", { ns: "invoice" });
+  },
+  get CASH() {
+    return t("paymentMethod.CASH", { ns: "invoice" });
+  },
+  get OTHER() {
+    return t("paymentMethod.OTHER", { ns: "invoice" });
+  },
 };
 
 export const CATEGORY: Record<

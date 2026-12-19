@@ -10,6 +10,8 @@ import {
   type InvoiceState,
 } from "document-models/invoice";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { appLocale } from "../../i18n/index.js";
 import { fmtDate, money } from "../../kit/format.js";
 import {
   formatAccount,
@@ -22,19 +24,20 @@ import { cx } from "../../kit/ui.js";
 const fmtRate = (n: number) => String(Number(n.toFixed(6)));
 
 function PartyBlock({ title, party, seller }: { title: string; party: InvoiceParty; seller?: boolean }) {
+  const { t } = useTranslation("invoice");
   const city = [party.postalCode, party.city].filter(Boolean).join(" ");
   return (
     <div className="sk-inv-paper__party">
       <div className="sk-inv-paper__eyebrow">{title}</div>
-      <div className="sk-inv-paper__party-name">{party.name ?? <span className="sk-inv-paper__missing">Name</span>}</div>
+      <div className="sk-inv-paper__party-name">{party.name ?? <span className="sk-inv-paper__missing">{t("paper.name")}</span>}</div>
       {party.street && <div>{party.street}</div>}
       {party.additionalStreet && <div>{party.additionalStreet}</div>}
       {(city || party.region) && <div>{[city, party.region].filter(Boolean).join(", ")}</div>}
       {party.country && <div>{regionName(party.country)}</div>}
-      {party.vatId && <div className="sk-inv-paper__id">VAT {party.vatId}</div>}
-      {seller && party.taxNumber && <div className="sk-inv-paper__id">Tax No. {party.taxNumber}</div>}
+      {party.vatId && <div className="sk-inv-paper__id">{t("party.vatShort", { id: party.vatId })}</div>}
+      {seller && party.taxNumber && <div className="sk-inv-paper__id">{t("paper.taxNo", { id: party.taxNumber })}</div>}
       {party.registrationId && party.registrationId !== party.vatId && (
-        <div className="sk-inv-paper__id">Company no. {party.registrationId}</div>
+        <div className="sk-inv-paper__id">{t("paper.companyNo", { id: party.registrationId })}</div>
       )}
       {party.email && <div className="sk-inv-paper__id">{party.email}</div>}
     </div>
@@ -43,36 +46,37 @@ function PartyBlock({ title, party, seller }: { title: string; party: InvoicePar
 
 function regionName(code: string): string {
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames([appLocale()], { type: "region" }).of(code) ?? code;
   } catch {
     return code;
   }
 }
 
 export function InvoicePaper({ state, className }: { state: InvoiceState; className?: string }) {
+  const { t: tr } = useTranslation("invoice");
   const t = computeTotals(state);
   const cur = state.currency;
   const credit = state.kind === "CREDIT_NOTE";
   const toVat = state.vatCurrency ? findRate(state.exchangeRates, cur, state.vatCurrency) : null;
   const meta: [string, ReactNode][] = [
-    [credit ? "Credit note no." : "Invoice no.", state.number ?? <span key="n" className="sk-inv-paper__missing">on issue</span>],
-    ["Date", state.issuedAt ? fmtDate(state.issuedAt) : <span key="d" className="sk-inv-paper__missing">on issue</span>],
+    [credit ? tr("paper.creditNoteNo") : tr("paper.invoiceNo"), state.number ?? <span key="n" className="sk-inv-paper__missing">{tr("paper.onIssue")}</span>],
+    [tr("paper.date"), state.issuedAt ? fmtDate(state.issuedAt) : <span key="d" className="sk-inv-paper__missing">{tr("paper.onIssue")}</span>],
   ];
-  if (state.deliveredAt) meta.push(["Delivery", fmtDate(state.deliveredAt)]);
+  if (state.deliveredAt) meta.push([tr("paper.delivery"), fmtDate(state.deliveredAt)]);
   if (state.period?.start || state.period?.end)
-    meta.push(["Period", `${fmtDate(state.period.start)} – ${fmtDate(state.period.end)}`]);
-  if (state.dueAt) meta.push(["Due", fmtDate(state.dueAt)]);
-  if (state.references.buyerReference) meta.push(["Your reference", state.references.buyerReference]);
-  if (state.references.orderReference) meta.push(["Order", state.references.orderReference]);
-  if (state.references.contractReference) meta.push(["Contract", state.references.contractReference]);
-  if (state.references.projectReference) meta.push(["Project", state.references.projectReference]);
+    meta.push([tr("paper.period"), `${fmtDate(state.period.start)} – ${fmtDate(state.period.end)}`]);
+  if (state.dueAt) meta.push([tr("paper.due"), fmtDate(state.dueAt)]);
+  if (state.references.buyerReference) meta.push([tr("paper.yourReference"), state.references.buyerReference]);
+  if (state.references.orderReference) meta.push([tr("paper.order"), state.references.orderReference]);
+  if (state.references.contractReference) meta.push([tr("paper.contract"), state.references.contractReference]);
+  if (state.references.projectReference) meta.push([tr("paper.project"), state.references.projectReference]);
 
   return (
-    <article className={cx("sk-inv-paper", className)} aria-label="Invoice preview">
+    <article className={cx("sk-inv-paper", className)} aria-label={tr("paper.preview")}>
       <header className="sk-inv-paper__head">
         <div>
-          <div className="sk-inv-paper__seller">{state.seller.name ?? "Your company"}</div>
-          <h1 className="sk-inv-paper__title">{credit ? "Credit note" : "Invoice"}</h1>
+          <div className="sk-inv-paper__seller">{state.seller.name ?? tr("paper.yourCompany")}</div>
+          <h1 className="sk-inv-paper__title">{credit ? tr("paper.creditNote") : tr("paper.invoice")}</h1>
           {state.subject && <p className="sk-inv-paper__subject">{state.subject}</p>}
         </div>
         <dl className="sk-inv-paper__meta">
@@ -86,17 +90,18 @@ export function InvoicePaper({ state, className }: { state: InvoiceState; classN
       </header>
 
       <div className="sk-inv-paper__parties">
-        <PartyBlock title="From" party={state.seller} seller />
-        <PartyBlock title={credit ? "Credited to" : "Bill to"} party={state.buyer} />
+        <PartyBlock title={tr("party.from")} party={state.seller} seller />
+        <PartyBlock title={credit ? tr("party.creditedTo") : tr("party.billTo")} party={state.buyer} />
       </div>
 
       {credit && state.precedingInvoices.length > 0 && (
         <p className="sk-inv-paper__note">
-          Corrects invoice{state.precedingInvoices.length > 1 ? "s" : ""}{" "}
-          {state.precedingInvoices
-            .map((p) => (p.issuedAt ? `${p.number} of ${fmtDate(p.issuedAt)}` : p.number))
-            .join(", ")}
-          .
+          {tr("paper.corrects", {
+            count: state.precedingInvoices.length,
+            list: state.precedingInvoices
+              .map((p) => (p.issuedAt ? tr("paper.numberOfDate", { number: p.number, date: fmtDate(p.issuedAt) }) : p.number))
+              .join(", "),
+          })}
         </p>
       )}
 
@@ -104,18 +109,18 @@ export function InvoicePaper({ state, className }: { state: InvoiceState; classN
       <table className="sk-inv-paper__lines">
         <thead>
           <tr>
-            <th>Description</th>
-            <th className="is-num">Qty</th>
-            <th className="is-num">Price</th>
-            <th className="is-num">VAT</th>
-            <th className="is-num">Amount</th>
+            <th>{tr("paper.description")}</th>
+            <th className="is-num">{tr("paper.qty")}</th>
+            <th className="is-num">{tr("paper.price")}</th>
+            <th className="is-num">{tr("paper.vat")}</th>
+            <th className="is-num">{tr("paper.amount")}</th>
           </tr>
         </thead>
         <tbody>
           {state.lines.length === 0 && (
             <tr>
               <td colSpan={5} className="sk-inv-paper__missing">
-                No lines yet
+                {tr("paper.noLines")}
               </td>
             </tr>
           )}
@@ -131,7 +136,7 @@ export function InvoicePaper({ state, className }: { state: InvoiceState; classN
                   {l.original && l.original.currency !== cur && (
                     <div className="sk-inv-paper__sub">
                       {money(l.original.amount, l.original.currency)}
-                      {rate !== null ? ` × ${fmtRate(rate)}` : " · rate to come"}
+                      {rate !== null ? ` × ${fmtRate(rate)}` : ` · ${tr("paper.rateToCome")}`}
                     </div>
                   )}
                   {l.note && <div className="sk-inv-paper__sub">{l.note}</div>}
@@ -160,9 +165,9 @@ export function InvoicePaper({ state, className }: { state: InvoiceState; classN
             <table className="sk-inv-paper__vat">
               <thead>
                 <tr>
-                  <th>VAT</th>
-                  <th className="is-num">Taxable</th>
-                  <th className="is-num">VAT</th>
+                  <th>{tr("paper.vat")}</th>
+                  <th className="is-num">{tr("paper.taxable")}</th>
+                  <th className="is-num">{tr("paper.vat")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,42 +191,42 @@ export function InvoicePaper({ state, className }: { state: InvoiceState; classN
         </div>
         <dl className="sk-inv-paper__totals">
           <div>
-            <dt>Total excl. VAT</dt>
+            <dt>{tr("paper.exclVat")}</dt>
             <dd>{money(t.net, cur)}</dd>
           </div>
           {t.groups
             .filter((g) => g.category === "STANDARD")
             .map((g) => (
               <div key={g.rate}>
-                <dt>VAT {g.rate} %</dt>
+                <dt>{tr("paper.vatRate", { rate: g.rate })}</dt>
                 <dd>{money(g.tax, cur)}</dd>
               </div>
             ))}
           {!t.groups.some((g) => g.category === "STANDARD") && (
             <div>
-              <dt>VAT</dt>
+              <dt>{tr("paper.vat")}</dt>
               <dd>{money(0, cur)}</dd>
             </div>
           )}
           {t.rounding !== 0 && (
             <div>
-              <dt>Rounding</dt>
+              <dt>{tr("paper.rounding")}</dt>
               <dd>{money(t.rounding, cur)}</dd>
             </div>
           )}
           <div className="sk-inv-paper__grand">
-            <dt>Total</dt>
+            <dt>{tr("paper.total")}</dt>
             <dd>{money(t.gross + t.rounding, cur)}</dd>
           </div>
           {state.vatCurrency && (
             <div className="sk-inv-paper__fx">
-              <dt>VAT in {state.vatCurrency}</dt>
-              <dd>{t.vatInVatCurrency === null ? "rate to come" : money(t.vatInVatCurrency, state.vatCurrency)}</dd>
+              <dt>{tr("paper.vatIn", { currency: state.vatCurrency })}</dt>
+              <dd>{t.vatInVatCurrency === null ? tr("paper.rateToCome") : money(t.vatInVatCurrency, state.vatCurrency)}</dd>
             </div>
           )}
           {state.vatCurrency && toVat !== null && (
             <div className="sk-inv-paper__fx">
-              <dt>Rate</dt>
+              <dt>{tr("paper.rate")}</dt>
               <dd>
                 1 {cur} = {fmtRate(toVat)} {state.vatCurrency}
               </dd>
@@ -230,11 +235,11 @@ export function InvoicePaper({ state, className }: { state: InvoiceState; classN
           {t.paid > 0 && (
             <>
               <div>
-                <dt>Paid</dt>
+                <dt>{tr("paper.paid")}</dt>
                 <dd>{money(t.paid, cur)}</dd>
               </div>
               <div className="sk-inv-paper__grand">
-                <dt>{t.due > 0 ? "Due" : "Settled"}</dt>
+                <dt>{t.due > 0 ? tr("paper.due") : tr("paper.settled")}</dt>
                 <dd>{money(Math.max(0, t.due), cur)}</dd>
               </div>
             </>
@@ -249,20 +254,21 @@ export function InvoicePaper({ state, className }: { state: InvoiceState; classN
 }
 
 function PaymentBlock({ state }: { state: InvoiceState }) {
+  const { t } = useTranslation("invoice");
   const p = state.paymentInstructions;
   const lines = [
     meansLabel(p.meansCode),
     p.meansText,
     p.account && `${/^[A-Z]{2}\d{2}/.test(p.account) ? "IBAN " : ""}${formatAccount(p.account)}`,
     p.bic && `BIC ${p.bic}`,
-    p.accountName && `In the name of ${p.accountName}`,
-    p.remittance && `Reference ${p.remittance}`,
+    p.accountName && t("paper.inTheNameOf", { name: p.accountName }),
+    p.remittance && t("paper.reference", { value: p.remittance }),
     state.paymentTerms,
   ].filter(Boolean);
   if (!lines.length) return null;
   return (
     <div className="sk-inv-paper__pay">
-      <div className="sk-inv-paper__eyebrow">How to pay</div>
+      <div className="sk-inv-paper__eyebrow">{t("paper.howToPay")}</div>
       <p>{lines.join(" · ")}</p>
     </div>
   );

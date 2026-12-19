@@ -8,9 +8,10 @@ import { Button } from "../../../../editors/sektar/kit/ui.js";
 import { AssistantPage, useShowsAssistant } from "../-shared/assistant-page.js";
 import { AssistantUnavailable } from "../-shared/assistant.js";
 import { driveFor, PRODUCTS } from "../-shared/products.js";
+import { t as translate } from "../../../../editors/sektar/i18n/index.js";
 
 export const Route = createFileRoute("/_app/productivity")({
-  head: () => ({ meta: [{ title: "Productivity Center · Sektar" }] }),
+  head: () => ({ meta: [{ title: `${translate("products.productivity.name", { ns: "common" })} · Sektar` }] }),
   component: Welcome,
 });
 

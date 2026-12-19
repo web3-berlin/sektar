@@ -48,6 +48,7 @@ import { Connecting } from "../../-shared/connecting.js";
 import { ImportPanel } from "../../-shared/forms.js";
 import { useSearch } from "../../-shared/search.js";
 import { accountsByName } from "../../../../../editors/sektar/kit/account-order.js";
+import { t as translate } from "../../../../../editors/sektar/i18n/index.js";
 
 export const Route = createFileRoute("/_app/finops/transactions")({
   validateSearch: (
@@ -58,7 +59,7 @@ export const Route = createFileRoute("/_app/finops/transactions")({
     // `?import=1` opens the import panel (the sidebar's promo card links here)
     ...(raw.import === "1" || raw.import === true ? { import: "1" } : {}),
   }),
-  head: () => ({ meta: [{ title: "Transactions · Sektar" }] }),
+  head: () => ({ meta: [{ title: `${translate("products.labels.transactions", { ns: "common" })} · Sektar` }] }),
   component: TransactionsPage,
 });
 

@@ -22,9 +22,10 @@ import {
   type IconName,
 } from "../../../../editors/sektar/kit/ui.js";
 import { useSearch } from "../-shared/search.js";
+import { t as translate } from "../../../../editors/sektar/i18n/index.js";
 
 export const Route = createFileRoute("/_app/search")({
-  head: () => ({ meta: [{ title: "Search · Sektar" }] }),
+  head: () => ({ meta: [{ title: `${translate("nav.search", { ns: "common" })} · Sektar` }] }),
   component: SearchPage,
 });
 

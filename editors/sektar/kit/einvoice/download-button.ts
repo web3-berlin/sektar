@@ -1,4 +1,5 @@
 import type { InvoiceState } from "document-models/invoice";
+import { t } from "../../i18n/index.js";
 import { blockers } from "../invoice.js";
 import type { EInvoiceAction, EInvoiceRules } from "./requirement.js";
 
@@ -29,14 +30,16 @@ export function eInvoiceButtons(
     variant: action === "primary" ? "primary" : "secondary",
     disabled: voided || draft || needs.length > 0,
     title: voided
-      ? "A void invoice has no e-invoice"
+      ? t("einvoice.voided", { ns: "invoice" })
       : draft
-        ? "Issue the invoice first"
+        ? t("einvoice.draft", { ns: "invoice" })
         : unlisted
           ? needs.join(" ")
           : needs.length
-            ? "Fix what the e-invoice panel lists first"
+            ? t("einvoice.fixFirst", { ns: "invoice" })
             : undefined,
-    note: unlisted ? `For the e-invoice: ${needs.join(" ")}` : undefined,
+    note: unlisted
+      ? t("einvoice.note", { ns: "invoice", needs: needs.join(" ") })
+      : undefined,
   };
 }

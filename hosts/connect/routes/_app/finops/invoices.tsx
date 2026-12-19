@@ -8,12 +8,13 @@ import { useNow } from "../../../../../editors/sektar/kit/format.js";
 import { Connecting } from "../../-shared/connecting.js";
 import { NewInvoicePanel } from "../../-shared/forms.js";
 import { useSearch } from "../../-shared/search.js";
+import { t as translate } from "../../../../../editors/sektar/i18n/index.js";
 
 export const Route = createFileRoute("/_app/finops/invoices")({
   validateSearch: (raw: Record<string, unknown>): { open?: string } => ({
     ...(typeof raw.open === "string" ? { open: raw.open } : {}),
   }),
-  head: () => ({ meta: [{ title: "Invoices · Sektar" }] }),
+  head: () => ({ meta: [{ title: `${translate("products.labels.invoices", { ns: "common" })} · Sektar` }] }),
   component: InvoicesPage,
 });
 

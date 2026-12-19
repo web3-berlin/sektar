@@ -1,0 +1,78 @@
+{
+  "tabs": {
+    "language": "Language",
+    "currency": "Currency",
+    "vat": "VAT",
+    "eInvoices": "E-invoices",
+    "workflows": "Workflows",
+    "backfills": "Backfills"
+  },
+  "loading": "Loading the books…",
+  "drive": {
+    "opening": "Opening {{label}}…",
+    "connecting": "Connecting…"
+  },
+  "language": {
+    "title": "Language",
+    "label": "Language of Sektar",
+    "hint": "Dates and numbers follow it. This browser remembers your choice.",
+    "failed": "The language could not be loaded. Check your connection and try again."
+  },
+  "eInvoices": {
+    "title": "E-invoices",
+    "automatic": "Automatic",
+    "automaticText": "Sektar offers e-invoices for every outgoing invoice and makes them the main action between German businesses.",
+    "always": "Always",
+    "alwaysText": "The e-invoice is the main action on every outgoing invoice.",
+    "off": "Off",
+    "offText": "Sektar shows no e-invoice actions."
+  },
+  "vat": {
+    "title": "VAT",
+    "country": "Country",
+    "rates": "Rates",
+    "ratesHint": "Separate rates with commas; the first is the standard rate.",
+    "useCountryRates": "Use the country's rates",
+    "errors": {
+      "notARate": "\"{{value}}\" is not a rate: use numbers from 0 to under 100, like 19, 7",
+      "duplicate": "Each rate can be listed once"
+    }
+  },
+  "currency": {
+    "main": {
+      "title": "Main currency",
+      "intro": "Every total in Sektar is shown in this currency. Accounts, invoices and claims keep their own; only the totals are converted."
+    },
+    "rates": {
+      "title": "Exchange rates",
+      "intro": "Daily rates from the European Central Bank, fetched automatically for every currency your accounts, invoices and claims use. Balances use the latest rate; money in and out uses the rate of the day it was booked.",
+      "missingTitle": "No rates yet for {{currencies}}",
+      "missingBody_one": "Amounts in this currency are left out of the totals until a rate arrives. That takes a moment and needs a connection; a currency no central bank quotes needs a rate set by hand.",
+      "missingBody_other": "Amounts in these currencies are left out of the totals until a rate arrives. That takes a moment and needs a connection; a currency no central bank quotes needs a rate set by hand.",
+      "nothingTitle": "Nothing to convert",
+      "nothingBody": "Everything in the books is in {{currency}}."
+    },
+    "accounts": {
+      "title": "Account currencies",
+      "intro": "The currency each account is in, as the bank reported it. If an account shows the wrong one (a bank that reports none is filed in EUR), correct it here: the amounts stay exactly as they are, and the totals convert them from the right currency.",
+      "fallbackName": "Account",
+      "selectLabel": "Currency of {{name}}",
+      "selectLabelFallback": "Currency of the account",
+      "changeTitle": "Change this account from {{from}} to {{to}}?",
+      "changeButton": "Change to {{to}}",
+      "changeBody": "Its balance will read {{to}} instead of {{from}}. Nothing is converted: use this only when the account was filed under the wrong currency."
+    },
+    "pair": {
+      "to": "{{base}} to {{quote}}",
+      "unknownSource": "Unknown source",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "noRate": "No rate yet",
+      "setRate": "Set a rate",
+      "day": "Day",
+      "rateField": "1 {{base}} in {{quote}}",
+      "enterRate": "Enter a rate above zero",
+      "pickDay": "Pick a day"
+    }
+  }
+}

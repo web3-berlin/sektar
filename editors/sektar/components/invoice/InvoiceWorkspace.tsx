@@ -15,13 +15,16 @@ import {
   type PaymentMethod,
 } from "document-models/invoice";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { appLocale } from "../../i18n/index.js";
 import { useFillHeight, useNarrow } from "../../../backfills/components/measure.js";
 import { duplicateInvoice, SEKTAR_DRIVE_SLUG } from "../../kit/data.js";
 import { useInvoiceNumbers, useNextInvoiceNumber } from "../../kit/finance-index.js";
 import { counterparty, fmtDate, fromDateInput, INVOICE_STATUS, isOverdue, money, PAYMENT_METHOD, relativeDays, toDateInput } from "../../kit/format.js";
 import { eInvoiceRequirement, type EInvoiceRules } from "../../kit/einvoice/requirement.js";
 import { useEInvoiceMode } from "../../kit/einvoice/use-e-invoice-mode.js";
-import { CHECK_TONE, invoiceChecks, invoiceDocuments, termsDays, type Check } from "../../kit/invoice.js";
+import { CHECK_TONE, checkParty, invoiceChecks, invoiceDocuments, termsDays, type Check } from "../../kit/invoice.js";
 import { Menu } from "../../kit/menu.js";
 import { Alert, Badge, Button, cx, EmptyState, Field, Input, Modal, Select, Selector } from "../../kit/ui.js";
 import { Pane, Workspace } from "../../kit/workspace.js";
@@ -50,13 +53,14 @@ export function InvoiceWorkspace({ doc, dispatch }: { doc: InvoiceDocument; disp
 }
 
 function UpgradeNotice({ doc }: { doc: InvoiceDocument }) {
+  const { t } = useTranslation("invoice");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="sk-inv-upgrade">
       <EmptyState
         icon="invoice"
-        title="This invoice uses the older format"
+        title={t("upgrade.title")}
         action={
           <Button
             variant="primary"
@@ -68,12 +72,11 @@ function UpgradeNotice({ doc }: { doc: InvoiceDocument }) {
                 .finally(() => setBusy(false));
             }}
           >
-            {busy ? "Upgrading…" : "Upgrade the invoice"}
+            {busy ? t("upgrade.busy") : t("upgrade.action")}
           </Button>
         }
       >
-        The new format adds the seller, VAT categories and their legal mentions, exchange rates, re-billed costs and
-        documents. Upgrading keeps everything the invoice has.
+        {t("upgrade.text")}
       </EmptyState>
       {error && <p className="sk-small sk-text-danger">{error}</p>}
     </div>
@@ -81,6 +84,7 @@ function UpgradeNotice({ doc }: { doc: InvoiceDocument }) {
 }
 
 function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch }) {
+  const { t: tr, i18n } = useTranslation("invoice");
   const s = doc.state.global;
   const [preview, setPreview] = useState<PreviewKey>("invoice");
   const [level, setLevel] = useState(1);
@@ -96,7 +100,9 @@ function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch })
   const previewCollapsed = !stacked && (previewPref ?? compact);
   const { mode } = useEInvoiceMode();
   const rules = eInvoiceRequirement(s, mode).rules;
-  const checks = useMemo(() => invoiceChecks(s, rules), [s, rules]);
+  // The checks' texts follow the language.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const checks = useMemo(() => invoiceChecks(s, rules), [s, rules, i18n.language]);
   const all = useMemo(() => invoiceDocuments(s), [s]);
 
   // A removed document takes the preview back to the invoice.
@@ -124,17 +130,17 @@ function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch })
 
   const t = computeTotals(s);
   const options = [
-    { value: "invoice", name: s.kind === "CREDIT_NOTE" ? "Credit note" : "Invoice", meta: money(t.gross + t.rounding, s.currency), icon: "invoice" as const },
+    { value: "invoice", name: s.kind === "CREDIT_NOTE" ? tr("workspace.creditNote") : tr("workspace.invoice"), meta: money(t.gross + t.rounding, s.currency), icon: "invoice" as const },
     {
       value: "checks",
-      name: "Checks",
-      meta: checks.length ? `${checks.filter((c) => c.level !== "info").length || checks.length} to look at` : `Ready for ${ready(rules)}`,
+      name: tr("workspace.checks"),
+      meta: checks.length ? tr("workspace.toLookAt", { count: checks.filter((c) => c.level !== "info").length || checks.length }) : readyFor(tr, rules),
       icon: "check-circle" as const,
     },
     ...all.map(({ attachment: a, line }) => ({
       value: `doc:${a.id}`,
       name: a.fileName,
-      meta: line ? `Line ${line}` : "Invoice",
+      meta: line ? tr("workspace.line", { line }) : tr("workspace.invoice"),
       icon: "upload" as const,
     })),
   ];
@@ -163,9 +169,9 @@ function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch })
           collapsed={previewCollapsed}
           onToggle={() => setPreviewPref(!previewCollapsed)}
           onBack={() => setLevel(1)}
-          backLabel="Back to the invoice"
-          collapsedTitle="Preview"
-          header={<Selector value={preview} options={options} onChange={(v) => setPreview(v as PreviewKey)} label="Preview" />}
+          backLabel={tr("workspace.backToInvoice")}
+          collapsedTitle={tr("workspace.preview")}
+          header={<Selector value={preview} options={options} onChange={(v) => setPreview(v as PreviewKey)} label={tr("workspace.preview")} />}
         >
           {preview === "invoice" && <InvoicePrintPreview state={s} />}
           {preview === "checks" && <ChecksPanel checks={checks} rules={rules} onGo={(section) => goTo(section)} />}
@@ -180,7 +186,8 @@ function Editor({ doc, dispatch }: { doc: InvoiceDocument; dispatch: Dispatch })
 }
 
 function StatusBadge({ state }: { state: InvoiceState }) {
-  if (isOverdue(state)) return <Badge tone="danger" dot>Overdue</Badge>;
+  const { t } = useTranslation("invoice");
+  if (isOverdue(state)) return <Badge tone="danger" dot>{t("status.overdue")}</Badge>;
   const { label, tone } = INVOICE_STATUS[state.status];
   return (
     <Badge tone={tone} dot={state.status === "OPEN"}>
@@ -190,10 +197,11 @@ function StatusBadge({ state }: { state: InvoiceState }) {
 }
 
 function Heading({ state }: { state: InvoiceState }) {
+  const { t } = useTranslation("invoice");
   return (
     <span className="sk-file-heading">
       <span className="sk-eyebrow">
-        {state.kind === "CREDIT_NOTE" ? "Credit note" : state.direction === "OUTGOING" ? "Sales invoice" : "Supplier bill"}
+        {state.kind === "CREDIT_NOTE" ? t("workspace.creditNote") : state.direction === "OUTGOING" ? t("workspace.salesInvoice") : t("workspace.supplierBill")}
       </span>
       <StatusBadge state={state} />
     </span>
@@ -201,6 +209,7 @@ function Heading({ state }: { state: InvoiceState }) {
 }
 
 function HeaderMenu({ doc, onVoid }: { doc: InvoiceDocument; onVoid: () => void }) {
+  const { t } = useTranslation("invoice");
   const s = doc.state.global;
   const location = useDocumentLocation(doc.header.id, SEKTAR_DRIVE_SLUG);
   const [busy, setBusy] = useState(false);
@@ -217,28 +226,28 @@ function HeaderMenu({ doc, onVoid }: { doc: InvoiceDocument; onVoid: () => void 
     <>
       <span className="sk-pane__spacer" />
       <Menu
-        label="Invoice actions"
+        label={t("workspace.invoiceActions")}
         align="end"
         items={[
-          { label: "Duplicate as a new draft", disabled: !location || busy, onSelect: () => copy(false) },
+          { label: t("workspace.duplicate"), disabled: !location || busy, onSelect: () => copy(false) },
           {
-            label: "Credit this invoice",
+            label: t("workspace.credit"),
             disabled: !location || busy || s.kind === "CREDIT_NOTE" || s.status === "DRAFT",
             onSelect: () => copy(true),
           },
           {
-            label: s.status === "DRAFT" ? "Void the draft" : "Void the invoice",
+            label: s.status === "DRAFT" ? t("workspace.voidDraft") : t("workspace.voidInvoice"),
             danger: true,
-            section: "Status",
+            section: t("workspace.status"),
             disabled: s.status === "PAID" || s.status === "VOID",
             onSelect: onVoid,
           },
           ...(s.status === "PAID"
-            ? [{ label: "Paid: remove a payment under Payment to reopen", disabled: true, onSelect: () => undefined }]
+            ? [{ label: t("workspace.paidReopen"), disabled: true, onSelect: () => undefined }]
             : []),
         ]}
         trigger={(open, toggle) => (
-          <button type="button" className="sk-more" aria-haspopup="menu" aria-expanded={open} aria-label="Invoice actions" onClick={toggle}>
+          <button type="button" className="sk-more" aria-haspopup="menu" aria-expanded={open} aria-label={t("workspace.invoiceActions")} onClick={toggle}>
             <span />
           </button>
         )}
@@ -247,8 +256,8 @@ function HeaderMenu({ doc, onVoid }: { doc: InvoiceDocument; onVoid: () => void 
   );
 }
 
-/** What the checks are for, as the invoice's badges name it. */
-const ready = (rules: EInvoiceRules) => (rules === "zugferd" ? "e-invoice" : "Peppol");
+/** "Ready for e-invoice" or "Ready for Peppol": what the checks are for. */
+const readyFor = (t: TFunction, rules: EInvoiceRules) => t(rules === "zugferd" ? "ready.einvoice" : "ready.peppol");
 
 /* -------------------------------------------------------------- details */
 
@@ -272,6 +281,7 @@ function Details({
   /** The preview is not beside the details: offer it */
   showPreview: boolean;
 }) {
+  const { t: tr } = useTranslation("invoice");
   const s = doc.state.global;
   const locked = s.status !== "DRAFT";
   const closed = s.status === "PAID" || s.status === "VOID";
@@ -279,80 +289,82 @@ function Details({
   const other = counterparty(s);
   const flags = (section: Check["section"]) => checks.filter((c) => c.section === section && c.level !== "info").length;
   const errors = checks.filter((c) => c.level === "error");
-  const sellerFlag = checks.some((c) => c.section === "parties" && c.level !== "info" && /seller/i.test(c.text));
-  const buyerFlag = checks.some((c) => c.section === "parties" && c.level !== "info" && /buyer/i.test(c.text));
+  const sellerFlag = checks.some((c) => c.section === "parties" && c.level !== "info" && checkParty(c) === "seller");
+  const buyerFlag = checks.some((c) => c.section === "parties" && c.level !== "info" && checkParty(c) === "buyer");
   const credit = s.kind === "CREDIT_NOTE";
   const title = s.number
-    ? `${credit ? "Credit note" : s.direction === "OUTGOING" ? "Invoice" : "Bill"} ${s.number}`
+    ? tr(credit ? "hero.titleNumberCredit" : s.direction === "OUTGOING" ? "hero.titleNumberInvoice" : "hero.titleNumberBill", { number: s.number })
     : credit
-      ? "Draft credit note"
+      ? tr("hero.draftCredit")
       : s.direction === "OUTGOING"
-        ? "Draft invoice"
-        : "Draft bill";
+        ? tr("hero.draftInvoice")
+        : tr("hero.draftBill");
 
   return (
     <div className="sk-file-details sk-inv-details">
       <header className="sk-inv-hero">
         <h1 className="sk-inv-title">{title}</h1>
         <p className="sk-inv-sub">
-          {other.name ? <>{s.direction === "OUTGOING" ? "To" : "From"} <b>{other.name}</b></> : <span className="sk-text-muted">No {s.direction === "OUTGOING" ? "customer" : "supplier"} yet</span>}
+          {other.name ? <>{s.direction === "OUTGOING" ? tr("hero.to") : tr("hero.from")} <b>{other.name}</b></> : <span className="sk-text-muted">{s.direction === "OUTGOING" ? tr("hero.noCustomer") : tr("hero.noSupplier")}</span>}
           {s.subject && <> · {s.subject}</>}
         </p>
         <div className="sk-inv-figures">
-          <Figure label={credit ? "Credit" : "Total"} value={money(t.gross + t.rounding, s.currency)} strong />
-          {s.vatCurrency && t.vatInVatCurrency !== null && <Figure label={`VAT in ${s.vatCurrency}`} value={money(t.vatInVatCurrency, s.vatCurrency)} />}
-          {s.status !== "DRAFT" && <Figure label="Paid" value={money(t.paid, s.currency)} />}
-          {s.status === "OPEN" && <Figure label="Due" value={money(Math.max(0, t.due), s.currency)} />}
-          {s.dueAt && s.status === "OPEN" && <Figure label="Due date" value={`${fmtDate(s.dueAt)} · ${relativeDays(s.dueAt)}`} />}
-          {s.issuedAt && <Figure label="Issued" value={fmtDate(s.issuedAt)} />}
+          <Figure label={credit ? tr("hero.credit") : tr("hero.total")} value={money(t.gross + t.rounding, s.currency)} strong />
+          {s.vatCurrency && t.vatInVatCurrency !== null && <Figure label={tr("hero.vatIn", { currency: s.vatCurrency })} value={money(t.vatInVatCurrency, s.vatCurrency)} />}
+          {s.status !== "DRAFT" && <Figure label={tr("hero.paid")} value={money(t.paid, s.currency)} />}
+          {s.status === "OPEN" && <Figure label={tr("hero.due")} value={money(Math.max(0, t.due), s.currency)} />}
+          {s.dueAt && s.status === "OPEN" && <Figure label={tr("hero.dueDate")} value={`${fmtDate(s.dueAt)} · ${relativeDays(s.dueAt)}`} />}
+          {s.issuedAt && <Figure label={tr("hero.issued")} value={fmtDate(s.issuedAt)} />}
         </div>
         <div className="sk-inv-cta">
           {s.status === "DRAFT" && (
             <Button variant="primary" icon="arrow-right" disabled={s.lines.length === 0} onClick={() => onDialog("issue")}>
-              {s.direction === "OUTGOING" ? (credit ? "Issue the credit note" : "Issue the invoice") : "Approve the bill"}
+              {s.direction === "OUTGOING" ? (credit ? tr("hero.issueCredit") : tr("hero.issueInvoice")) : tr("hero.approveBill")}
             </Button>
           )}
           {s.status === "OPEN" && (
             <Button variant="primary" icon="check" onClick={() => onDialog("pay")}>
-              Record a payment
+              {tr("hero.recordPayment")}
             </Button>
           )}
           {s.direction === "OUTGOING" && <SendActions doc={doc} />}
           {showPreview && (
             <Button variant="secondary" icon="invoice" onClick={() => onShow("invoice")}>
-              Preview
+              {tr("hero.preview")}
             </Button>
           )}
           {checks.length > 0 && (
             <button type="button" className={cx("sk-inv-checkchip", errors.length ? "is-error" : "is-ok")} onClick={() => onShow("checks")}>
               {errors.length
-                ? `${errors.length} to fix for ${ready(rules)}`
-                : `${checks.filter((c) => c.level === "warning").length || "No"} warning${checks.filter((c) => c.level === "warning").length === 1 ? "" : "s"}`}
+                ? tr(rules === "zugferd" ? "toFix.einvoice" : "toFix.peppol", { count: errors.length })
+                : checks.some((c) => c.level === "warning")
+                  ? tr("hero.warnings", { count: checks.filter((c) => c.level === "warning").length })
+                  : tr("hero.noWarnings")}
             </button>
           )}
-          {checks.length === 0 && <span className="sk-inv-checkchip is-ok">Ready for {ready(rules)}</span>}
+          {checks.length === 0 && <span className="sk-inv-checkchip is-ok">{readyFor(tr, rules)}</span>}
         </div>
         {s.status === "VOID" && (
-          <Alert tone="warning" title="Void">
-            {s.voidReason ?? "This invoice was voided."}
+          <Alert tone="warning" title={tr("hero.void")}>
+            {s.voidReason ?? tr("hero.voided")}
           </Alert>
         )}
         {locked && !closed && (
           <p className="sk-caption sk-inv-lockline">
-            Issued: what was invoiced is fixed. Payments, the due date, notes and documents can still change.
+            {tr("hero.lockLine")}
           </p>
         )}
       </header>
 
-      <Section id="parties" title="Parties" flags={flags("parties")}>
+      <Section id="parties" title={tr("sections.parties")} flags={flags("parties")}>
         <PartyCards state={s} dispatch={dispatch} locked={locked} flagged={{ seller: sellerFlag, buyer: buyerFlag }} />
       </Section>
 
-      <Section id="details" title="Details" caption="What the invoice is for, its dates and references" flags={flags("details")}>
+      <Section id="details" title={tr("sections.details")} caption={tr("sections.detailsCaption")} flags={flags("details")}>
         <DetailsSection state={s} dispatch={dispatch} locked={locked} closed={closed} />
       </Section>
 
-      <Section id="lines" title="Lines" count={s.lines.length} caption="What is invoiced; re-billed costs carry their receipts" flags={flags("lines")}>
+      <Section id="lines" title={tr("sections.lines")} count={s.lines.length} caption={tr("sections.linesCaption")} flags={flags("lines")}>
         <LineList
           state={s}
           documentId={doc.header.id}
@@ -365,19 +377,19 @@ function Details({
         <Totals state={s} />
       </Section>
 
-      <Section id="currency" title="Currency" caption="The invoice currency, and the rates for costs and VAT in other currencies" flags={flags("currency")}>
+      <Section id="currency" title={tr("sections.currency")} caption={tr("sections.currencyCaption")} flags={flags("currency")}>
         <CurrencySection state={s} dispatch={dispatch} locked={locked} />
       </Section>
 
-      <Section id="vat" title="VAT" caption="The breakdown per category, and why a line carries no VAT" flags={flags("vat")}>
+      <Section id="vat" title={tr("sections.vat")} caption={tr("sections.vatCaption")} flags={flags("vat")}>
         <VatSection state={s} dispatch={dispatch} locked={locked} />
       </Section>
 
-      <Section id="payment" title="Payment" caption="How to pay, and what has been paid" flags={flags("payment")}>
+      <Section id="payment" title={tr("sections.payment")} caption={tr("sections.paymentCaption")} flags={flags("payment")}>
         <PaymentSection state={s} dispatch={dispatch} locked={locked} closed={closed} onRecord={() => onDialog("pay")} />
       </Section>
 
-      <Section id="attachments" title="Documents" count={s.attachments.length} caption="The invoice as sent, its original, supporting material" flags={flags("attachments")}>
+      <Section id="attachments" title={tr("sections.attachments")} count={s.attachments.length} caption={tr("sections.attachmentsCaption")} flags={flags("attachments")}>
         <AttachmentSection
           state={s}
           documentId={doc.header.id}
@@ -388,21 +400,21 @@ function Details({
         />
       </Section>
 
-      <Section id="notes" title="Notes">
+      <Section id="notes" title={tr("sections.notes")}>
         <NotesSection state={s} dispatch={dispatch} closed={closed} />
       </Section>
 
       <dl className="sk-file-meta">
         <div>
-          <dt>Created</dt>
-          <dd>{new Date(doc.header.createdAtUtcIso).toLocaleString()}</dd>
+          <dt>{tr("meta.created")}</dt>
+          <dd>{new Date(doc.header.createdAtUtcIso).toLocaleString(appLocale())}</dd>
         </div>
         <div>
-          <dt>Modified</dt>
-          <dd>{new Date(doc.header.lastModifiedAtUtcIso).toLocaleString()}</dd>
+          <dt>{tr("meta.modified")}</dt>
+          <dd>{new Date(doc.header.lastModifiedAtUtcIso).toLocaleString(appLocale())}</dd>
         </div>
         <div>
-          <dt>Document</dt>
+          <dt>{tr("meta.document")}</dt>
           <dd className="sk-font-mono">{doc.header.id}</dd>
         </div>
       </dl>
@@ -420,27 +432,28 @@ function Figure({ label, value, strong }: { label: string; value: ReactNode; str
 }
 
 function Totals({ state }: { state: InvoiceState }) {
+  const { t: tr } = useTranslation("invoice");
   const t = computeTotals(state);
   if (state.lines.length === 0) return null;
   const cur = state.currency;
   return (
     <dl className="sk-inv-totals">
       <div>
-        <dt>Excl. VAT</dt>
+        <dt>{tr("totals.exclVat")}</dt>
         <dd>{money(t.net, cur)}</dd>
       </div>
       <div>
-        <dt>VAT</dt>
+        <dt>{tr("totals.vat")}</dt>
         <dd>{money(t.vat, cur)}</dd>
       </div>
       {t.rounding !== 0 && (
         <div>
-          <dt>Rounding</dt>
+          <dt>{tr("totals.rounding")}</dt>
           <dd>{money(t.rounding, cur)}</dd>
         </div>
       )}
       <div className="is-strong">
-        <dt>Total</dt>
+        <dt>{tr("totals.total")}</dt>
         <dd>{money(t.gross + t.rounding, cur)}</dd>
       </div>
     </dl>
@@ -450,21 +463,22 @@ function Totals({ state }: { state: InvoiceState }) {
 /* --------------------------------------------------------------- checks */
 
 function ChecksPanel({ checks, rules, onGo }: { checks: Check[]; rules: EInvoiceRules; onGo: (section: Check["section"]) => void }) {
+  const { t } = useTranslation("invoice");
   if (checks.length === 0)
     return (
       <EmptyState
         icon="check-circle"
-        title={`Ready for ${ready(rules)}`}
+        title={readyFor(t, rules)}
       >
-        {rules === "zugferd" ? "Everything EN 16931 and the German rules for e-invoices ask for is on the invoice." : "Everything EN 16931 and Peppol BIS Billing 3.0 ask for is on the invoice."}
+        {rules === "zugferd" ? t("checks.zugferdAll") : t("checks.peppolAll")}
       </EmptyState>
     );
   const order: Check["level"][] = ["error", "warning", "info"];
-  const titles = { error: "To fix", warning: "To look at", info: "Recommended" };
+  const titles = { error: t("checks.toFix"), warning: t("checks.toLookAt"), info: t("checks.recommended") };
   return (
     <div className="sk-inv-checks">
       <p className="sk-small sk-text-secondary">
-        {rules === "zugferd" ? "Checked against EN 16931 and the German rules for e-invoices (ZUGFeRD)." : "Checked against EN 16931 and Peppol BIS Billing 3.0, the format Belgian businesses exchange invoices in."} Fixes go in the section named on each line.
+        {rules === "zugferd" ? t("checks.zugferdIntro") : t("checks.peppolIntro")} {t("checks.fixes")}
       </p>
       {order.map((level) => {
         const items = checks.filter((c) => c.level === level);
@@ -477,14 +491,14 @@ function ChecksPanel({ checks, rules, onGo }: { checks: Check[]; rules: EInvoice
             <ul className="sk-inv-checks__list">
               {items.map((c) => (
                 <li key={c.text} className={`sk-inv-check sk-inv-check--${c.level}`}>
-                  <Badge tone={CHECK_TONE[c.level]}>{SECTION_LABEL[c.section]}</Badge>
+                  <Badge tone={CHECK_TONE[c.level]}>{t(`sections.${c.section}`)}</Badge>
                   <span>{c.text}</span>
                   <button
                     type="button"
                     className="sk-btn sk-btn--link sk-btn--sm"
                     onClick={() => onGo(c.section)}
                   >
-                    Go there
+                    {t("checks.goThere")}
                   </button>
                 </li>
               ))}
@@ -495,16 +509,6 @@ function ChecksPanel({ checks, rules, onGo }: { checks: Check[]; rules: EInvoice
     </div>
   );
 }
-
-const SECTION_LABEL: Record<Check["section"], string> = {
-  parties: "Parties",
-  details: "Details",
-  currency: "Currency",
-  lines: "Lines",
-  vat: "VAT",
-  payment: "Payment",
-  attachments: "Documents",
-};
 
 /* -------------------------------------------------------------- dialogs */
 
@@ -523,6 +527,8 @@ export function IssueDialog({
   onChecks: () => void;
   dispatch: Dispatch;
 }) {
+  const { t } = useTranslation("invoice");
+  const { t: common } = useTranslation("common");
   const s = doc.state.global;
   // The numbers in use and the next one come from the finance index, not
   // from every invoice document.
@@ -540,12 +546,12 @@ export function IssueDialog({
   const incoming = s.direction === "INCOMING";
   return (
     <Modal
-      title={incoming ? "Approve the bill" : s.kind === "CREDIT_NOTE" ? "Issue the credit note" : "Issue the invoice"}
+      title={incoming ? t("issue.titleApprove") : s.kind === "CREDIT_NOTE" ? t("issue.titleCredit") : t("issue.titleInvoice")}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {common("actions.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -555,34 +561,34 @@ export function IssueDialog({
               onClose();
             }}
           >
-            {incoming ? "Approve" : "Issue"}
+            {incoming ? t("issue.approve") : t("issue.issue")}
           </Button>
         </>
       }
     >
       <div className="sk-inv-form">
-        <Field label={incoming ? "Their invoice number" : "Number"} required error={taken ? "Already used by another invoice" : undefined} hint={incoming ? undefined : "The next in your sequence"} className="sk-inv-form__wide">
+        <Field label={incoming ? t("issue.theirNumber") : t("issue.number")} required error={taken ? t("issue.taken") : undefined} hint={incoming ? undefined : t("issue.nextHint")} className="sk-inv-form__wide">
           <Input value={number} onChange={(e) => setNumber(e.target.value)} autoFocus />
         </Field>
-        <Field label="Issue date">
+        <Field label={t("issue.issueDate")}>
           <Input type="date" value={issued} onChange={(e) => setIssued(e.target.value)} />
         </Field>
-        <Field label="Due date" hint={s.paymentTerms ?? `${days} days`}>
+        <Field label={t("issue.dueDate")} hint={s.paymentTerms ?? t("issue.days", { count: days })}>
           <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
         </Field>
         <p className="sk-small sk-text-secondary sk-inv-form__wide">
-          Once issued, the parties, lines, currency and VAT are fixed. Payments, notes and documents can still be added.
+          {t("issue.fixedNote")}
         </p>
         {errors.length > 0 && (
           <div className="sk-inv-form__wide">
-            <Alert tone="warning" title={`${errors.length} thing${errors.length === 1 ? "" : "s"} ${rules === "zugferd" ? "the e-invoice would be refused for" : "Peppol would refuse"}`}>
+            <Alert tone="warning" title={t(rules === "zugferd" ? "issue.refusedEinvoice" : "issue.refusedPeppol", { count: errors.length })}>
               <ul className="sk-inv-issue-list">
                 {errors.slice(0, 4).map((c) => (
                   <li key={c.text}>{c.text}</li>
                 ))}
               </ul>
               <Button size="sm" variant="link" onClick={onChecks}>
-                See all checks
+                {t("issue.seeAll")}
               </Button>
             </Alert>
           </div>
@@ -594,6 +600,8 @@ export function IssueDialog({
 
 /** Records a payment on an open invoice; also offered on the Invoices page. */
 export function PaymentDialog({ state, onClose, dispatch }: { state: InvoiceState; onClose: () => void; dispatch: Dispatch }) {
+  const { t } = useTranslation("invoice");
+  const { t: common } = useTranslation("common");
   const due = Math.max(0, computeTotals(state).due);
   const [amount, setAmount] = useState(due ? String(due) : "");
   const [date, setDate] = useState(toDateInput(new Date().toISOString()));
@@ -603,12 +611,12 @@ export function PaymentDialog({ state, onClose, dispatch }: { state: InvoiceStat
   const ok = Number.isFinite(n) && n > 0 && !!date;
   return (
     <Modal
-      title="Record a payment"
+      title={t("pay.title")}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {common("actions.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -618,19 +626,19 @@ export function PaymentDialog({ state, onClose, dispatch }: { state: InvoiceStat
               onClose();
             }}
           >
-            Record {ok ? money(n, state.currency) : ""}
+            {ok ? t("pay.recordAmount", { amount: money(n, state.currency) }) : t("pay.record")}
           </Button>
         </>
       }
     >
       <div className="sk-inv-form">
-        <Field label={`Amount (${state.currency})`} hint={`${money(due, state.currency)} is due`}>
+        <Field label={t("pay.amount", { currency: state.currency })} hint={t("pay.isDue", { amount: money(due, state.currency) })}>
           <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
         </Field>
-        <Field label="Paid on">
+        <Field label={t("pay.paidOn")}>
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label="Method">
+        <Field label={t("pay.method")}>
           <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
             {(Object.keys(PAYMENT_METHOD) as PaymentMethod[]).map((m) => (
               <option key={m} value={m}>
@@ -639,7 +647,7 @@ export function PaymentDialog({ state, onClose, dispatch }: { state: InvoiceStat
             ))}
           </Select>
         </Field>
-        <Field label="Bank reference" hint="The transaction it matches, if you know it">
+        <Field label={t("pay.bankReference")} hint={t("pay.bankReferenceHint")}>
           <Input value={tx} onChange={(e) => setTx(e.target.value)} />
         </Field>
       </div>
@@ -648,15 +656,16 @@ export function PaymentDialog({ state, onClose, dispatch }: { state: InvoiceStat
 }
 
 function VoidDialog({ onClose, dispatch }: { onClose: () => void; dispatch: Dispatch }) {
+  const { t } = useTranslation("invoice");
   const [reason, setReason] = useState("");
   return (
     <Modal
-      title="Void the invoice"
+      title={t("void.title")}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Keep it
+            {t("void.keep")}
           </Button>
           <Button
             variant="danger"
@@ -666,13 +675,13 @@ function VoidDialog({ onClose, dispatch }: { onClose: () => void; dispatch: Disp
               onClose();
             }}
           >
-            Void
+            {t("void.void")}
           </Button>
         </>
       }
     >
-      <Field label="Why" hint="Kept with the invoice; an issued invoice that was sent is usually credited instead">
-        <Input value={reason} onChange={(e) => setReason(e.target.value)} autoFocus placeholder="Sent twice, wrong customer…" />
+      <Field label={t("void.why")} hint={t("void.whyHint")}>
+        <Input value={reason} onChange={(e) => setReason(e.target.value)} autoFocus placeholder={t("void.placeholder")} />
       </Field>
     </Modal>
   );

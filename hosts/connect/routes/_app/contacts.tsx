@@ -36,12 +36,13 @@ import artLight from "../../../../editors/sektar/design/shapes/sektar-growth-fou
 import { Connecting } from "../-shared/connecting.js";
 import { NewContactPanel } from "../-shared/forms.js";
 import { useSearch } from "../-shared/search.js";
+import { t as translate } from "../../../../editors/sektar/i18n/index.js";
 
 export const Route = createFileRoute("/_app/contacts")({
   validateSearch: (raw: Record<string, unknown>): { open?: string } => ({
     ...(typeof raw.open === "string" ? { open: raw.open } : {}),
   }),
-  head: () => ({ meta: [{ title: "Contacts · Sektar" }] }),
+  head: () => ({ meta: [{ title: `${translate("products.labels.contacts", { ns: "common" })} · Sektar` }] }),
   component: ContactsPage,
 });
 
