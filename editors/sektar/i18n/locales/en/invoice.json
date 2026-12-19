@@ -644,6 +644,7 @@
     "supplier": "Supplier",
     "pickContact": "— pick a contact or type a name —",
     "yourReference": "Your reference / PO",
+    "currency": "Currency",
     "unitPrice": "Unit price",
     "removeLine": "Remove line",
     "addLine": "Add line",
